@@ -330,7 +330,7 @@
                                                 </div>
                                                 <p class="text-[11px] text-emerald-400/90 pt-1 flex items-center gap-1.5">
                                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                                    <span>Berkas KTP ini otomatis disinkronkan ke Tahap 2 (Upload Berkas).</span>
+                                                    <span>Foto e-KTP ini otomatis tersimpan sebagai dokumen persyaratan KTP Anda.</span>
                                                 </p>
                                             </div>
                                         </div>
@@ -481,6 +481,77 @@
                             </div>
                         </div>
 
+                        @php
+                            $fileBtnClass = $jalurKey === 'snbt'
+                                ? 'file:bg-gray-900 file:text-white hover:file:bg-black'
+                                : 'file:bg-[#166534] file:text-white hover:file:bg-green-800';
+                            $hoverBgClass = $jalurKey === 'snbt'
+                                ? 'hover:bg-blue-50/20'
+                                : ($jalurKey === 'hinterland' ? 'hover:bg-amber-50/20' : 'hover:bg-green-50/20');
+                        @endphp
+
+                        <!-- Section D / Bagian 1: Upload Dokumen Biodata -->
+                        <div class="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-sm">
+                            <div class="border-b border-gray-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#166534]"></span>
+                                        4. Upload Dokumen Biodata
+                                    </h3>
+                                    <p class="text-xs text-gray-500 mt-1">Bagian 1: Dokumen identitas diri dan kependudukan sesuai jalur {{ $currentJalur['title'] }} (e-KTP menggunakan hasil unggahan Scan OCR di paling atas).</p>
+                                </div>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-green-50 text-[#166534] border border-green-200 w-fit">
+                                    {{ count($documentSchema['biodata']) }} Dokumen
+                                </span>
+                            </div>
+
+                            <!-- Input tersembunyi untuk menerima sinkronisasi file e-KTP dari Scan OCR di atas (JANGAN UBAH ID/NAME) -->
+                            <div class="hidden">
+                                <input type="file" name="file_ktp" id="file_ktp" accept=".pdf,.jpg,.jpeg,.png" onchange="handleFilePreview('file_ktp', 'preview_ktp')">
+                                <div id="preview_ktp" class="hidden"></div>
+                            </div>
+
+                            <div class="space-y-5">
+                                @foreach($documentSchema['biodata'] as $doc)
+                                    <div class="border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 {{ $hoverBgClass }} transition-all text-center relative group">
+                                        <div class="max-w-md mx-auto space-y-3">
+                                            <div class="w-12 h-12 rounded-2xl bg-white text-[#166534] shadow-sm flex items-center justify-center mx-auto border border-gray-200 group-hover:scale-105 transition-transform">
+                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                            </div>
+                                            <div class="space-y-1.5">
+                                                <div class="flex flex-wrap items-center justify-center gap-2">
+                                                    <h4 class="text-sm font-bold text-gray-900">
+                                                        {{ $doc['label'] }}
+                                                        @if($doc['required'])<span class="text-red-500">*</span>@endif
+                                                    </h4>
+                                                    @if($doc['required'])
+                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">Wajib</span>
+                                                    @else
+                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-700 border border-gray-300">Opsional</span>
+                                                    @endif
+                                                </div>
+                                                <p class="text-xs text-gray-500">{{ $doc['desc'] }}</p>
+                                                <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5 text-[11px] font-semibold text-gray-600">
+                                                    <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200">Format: {{ $doc['format_label'] }}</span>
+                                                    <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200">Maks. {{ $doc['max_mb'] }}MB</span>
+                                                </div>
+                                            </div>
+                                            <input type="file"
+                                                   name="{{ $doc['name'] }}"
+                                                   id="{{ $doc['name'] }}"
+                                                   accept="{{ $doc['accept'] }}"
+                                                   @if($doc['required']) required @endif
+                                                   onchange="handleDocumentFileChange(this, 'preview_{{ $doc['name'] }}', '{{ $doc['mimes'] }}', {{ $doc['max_mb'] }}, '{{ $doc['academic_type'] ?? '' }}')"
+                                                   class="block w-full text-xs text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold {{ $fileBtnClass }} file:cursor-pointer cursor-pointer">
+                                            <div id="preview_{{ $doc['name'] }}" class="hidden text-xs font-semibold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200 text-center"></div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
                         <!-- Next Navigation Button -->
                         <div class="flex items-center justify-between pt-4">
                             <a href="{{ route('pengajuan.index') }}" class="px-6 py-3 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm font-bold transition-all">
@@ -496,91 +567,67 @@
                     </div>
 
                     <!-- ====================================================== -->
-                    <!-- STEP 2 CONTAINER: UPLOAD DOKUMEN                       -->
+                    <!-- STEP 2 CONTAINER: UPLOAD DOKUMEN BERKAS                -->
                     <!-- ====================================================== -->
                     <div id="container-step-2" class="hidden space-y-8">
 
                         <div class="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-sm">
-                            <div class="border-b border-gray-100 pb-4">
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-xs mb-2">
-                                    MODUL EKSTRAKSI BERKAS
+                            <div class="border-b border-gray-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-xs mb-2">
+                                        BAGIAN 2: UPLOAD DOKUMEN BERKAS
+                                    </div>
+                                    <h3 class="text-xl font-bold text-gray-900">
+                                        Unggah Dokumen Berkas ({{ $currentJalur['title'] }})
+                                    </h3>
+                                    <p class="text-xs text-gray-500 mt-1">
+                                        Dokumen akademik, kelulusan, dan persyaratan khusus sesuai ketentuan {{ $currentJalur['title'] }}.
+                                    </p>
                                 </div>
-                                <h3 class="text-xl font-bold text-gray-900">
-                                    Unggah Berkas Persyaratan ({{ $currentJalur['title'] }})
-                                </h3>
-                                <p class="text-xs text-gray-500 mt-1">
-                                    Sistem akan memproses dokumen menggunakan AI OCR untuk mengekstrak identitas NIK, nama, dan nilai akademik secara akurat.
-                                </p>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 w-fit">
+                                    {{ count($documentSchema['berkas']) }} Dokumen
+                                </span>
                             </div>
 
-                            <!-- List of Required Documents specific to the path -->
-                            <div class="space-y-6">
-
-                                <!-- DOKUMEN 1: E-KTP (Semua Jalur) -->
-                                <div class="border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 hover:bg-green-50/20 transition-all text-center relative group">
-                                    <div class="max-w-md mx-auto space-y-3">
-                                        <div class="w-12 h-12 rounded-2xl bg-white text-[#166534] shadow-sm flex items-center justify-center mx-auto border border-gray-200 group-hover:scale-105 transition-transform">
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <h4 class="text-sm font-bold text-gray-900">Scan e-KTP Kota Batam <span class="text-red-500">*</span></h4>
-                                            <p class="text-xs text-gray-500 mt-1">File KTP asli Kota Batam (JPG, PNG, atau PDF maks 5MB). Pastikan NIK dan foto terbaca jelas untuk ekstraksi OCR.</p>
-                                        </div>
-                                        <input type="file" name="file_ktp" id="file_ktp" accept=".pdf,.jpg,.jpeg,.png" required onchange="handleFilePreview('file_ktp', 'preview_ktp')" class="block w-full text-xs text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#166534] file:text-white hover:file:bg-green-800 file:cursor-pointer cursor-pointer">
-                                        <div id="preview_ktp" class="hidden text-xs font-semibold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200 text-center"></div>
-                                    </div>
-                                </div>
-
-                                @if($jalurKey === 'snbp')
-                                    <!-- DOKUMEN 2 (SNBP): Scan Rapor SMA / Transkrip -->
-                                    <div class="border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 hover:bg-green-50/20 transition-all text-center relative group">
+                            <!-- BAGIAN 2: UPLOAD DOKUMEN BERKAS -->
+                            <div class="space-y-5">
+                                @foreach($documentSchema['berkas'] as $doc)
+                                    <div class="border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 {{ $hoverBgClass }} transition-all text-center relative group">
                                         <div class="max-w-md mx-auto space-y-3">
                                             <div class="w-12 h-12 rounded-2xl bg-white text-emerald-700 shadow-sm flex items-center justify-center mx-auto border border-gray-200 group-hover:scale-105 transition-transform">
                                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                                 </svg>
                                             </div>
-                                            <div>
-                                                <h4 class="text-sm font-bold text-gray-900">Scan Rapor SMA / Transkrip Nilai <span class="text-red-500">*</span></h4>
-                                                <p class="text-xs text-gray-500 mt-1">Scan halaman nilai semester akhir SMA/SMK atau transkrip resmi PTN (PDF/JPG/PNG maks 5MB) untuk ekstraksi nilai AI OCR.</p>
+                                            <div class="space-y-1.5">
+                                                <div class="flex flex-wrap items-center justify-center gap-2">
+                                                    <h4 class="text-sm font-bold text-gray-900">
+                                                        {{ $doc['label'] }}
+                                                        @if($doc['required'])<span class="text-red-500">*</span>@endif
+                                                    </h4>
+                                                    @if($doc['required'])
+                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">Wajib</span>
+                                                    @else
+                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-700 border border-gray-300">Opsional</span>
+                                                    @endif
+                                                </div>
+                                                <p class="text-xs text-gray-500">{{ $doc['desc'] }}</p>
+                                                <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5 text-[11px] font-semibold text-gray-600">
+                                                    <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200">Format: {{ $doc['format_label'] }}</span>
+                                                    <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200">Maks. {{ $doc['max_mb'] }}MB</span>
+                                                </div>
                                             </div>
-                                            <input type="file" name="file_raport" id="file_raport" accept=".pdf,.jpg,.jpeg,.png" required onchange="handleAcademicFileInput(this, 'preview_raport', 'raport')" class="block w-full text-xs text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#166534] file:text-white hover:file:bg-green-800 file:cursor-pointer cursor-pointer">
-                                            <div id="preview_raport" class="hidden text-xs font-semibold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200 text-center"></div>
+                                            <input type="file"
+                                                   name="{{ $doc['name'] }}"
+                                                   id="{{ $doc['name'] }}"
+                                                   accept="{{ $doc['accept'] }}"
+                                                   @if($doc['required']) required @endif
+                                                   onchange="handleDocumentFileChange(this, 'preview_{{ $doc['name'] }}', '{{ $doc['mimes'] }}', {{ $doc['max_mb'] }}, '{{ $doc['academic_type'] ?? '' }}')"
+                                                   class="block w-full text-xs text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold {{ $fileBtnClass }} file:cursor-pointer cursor-pointer">
+                                            <div id="preview_{{ $doc['name'] }}" class="hidden text-xs font-semibold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200 text-center"></div>
                                         </div>
                                     </div>
-                                @endif
-
-                                @if($jalurKey === 'snbt')
-                                    <!-- DOKUMEN 2 (SNBT): Sertifikat Nilai UTBK -->
-                                    <div class="border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 hover:bg-blue-50/20 transition-all text-center relative group">
-                                        <div class="max-w-md mx-auto space-y-3">
-                                            <div class="w-12 h-12 rounded-2xl bg-white text-blue-700 shadow-sm flex items-center justify-center mx-auto border border-gray-200 group-hover:scale-105 transition-transform">
-                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                                </svg>
-                                            </div>
-                                            <div>
-                                                <h4 class="text-sm font-bold text-gray-900">Sertifikat Nilai UTBK Resmi <span class="text-red-500">*</span></h4>
-                                                <p class="text-xs text-gray-500 mt-1">Sertifikat resmi skor UTBK yang diterbitkan panitia SNPMB / Kemendikbud (PDF/JPG/PNG maks 5MB) untuk verifikasi nilai kuantitatif.</p>
-                                            </div>
-                                            <input type="file" name="file_utbk" id="file_utbk" accept=".pdf,.jpg,.jpeg,.png" required onchange="handleAcademicFileInput(this, 'preview_utbk', 'utbk')" class="block w-full text-xs text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-gray-900 file:text-white hover:file:bg-black file:cursor-pointer cursor-pointer">
-                                            <div id="preview_utbk" class="hidden text-xs font-semibold text-blue-700 bg-blue-50 p-2 rounded-lg border border-blue-200 text-center"></div>
-                                        </div>
-                                    </div>
-                                @endif
-
-                                @if($jalurKey === 'hinterland')
-                                    <!-- Catatan Jalur Hinterland -->
-                                    <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 flex items-start gap-3">
-                                        <svg class="w-5 h-5 text-amber-700 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                        <p>
-                                            <strong>Khusus Jalur Hinterland:</strong> Pada tahap MVP ini, Anda cukup mengunggah <strong>Scan e-KTP Kota Batam</strong> dengan alamat kepulauan (Belakang Padang, Galang, Bulang). Surat rekomendasi dan KK pendukung dapat disusulkan pada tahap verifikasi manual.
-                                        </p>
-                                    </div>
-                                @endif
-
+                                @endforeach
                             </div>
                         </div>
 
@@ -759,6 +806,49 @@
                 return;
             }
 
+            // Pastikan foto e-KTP dari Scan OCR di paling atas sudah terisi
+            const ktpInput = document.getElementById('file_ktp');
+            const ocrKtpInput = document.getElementById('ocr_ktp_input');
+            if (ktpInput && (!ktpInput.files || !ktpInput.files[0])) {
+                if (ocrKtpInput && ocrKtpInput.files && ocrKtpInput.files[0]) {
+                    syncFileToStep2(ocrKtpInput.files[0]);
+                } else {
+                    const ocrDropzone = document.getElementById('ocr_dropzone');
+                    alert('Silakan unggah foto e-KTP pada bagian Scan e-KTP di paling atas terlebih dahulu.');
+                    if (ocrDropzone) {
+                        ocrDropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    return;
+                }
+            }
+
+            const requiredBiodataFiles = [
+                @foreach($documentSchema['biodata'] as $doc)
+                    @if($doc['required'])
+                        '{{ $doc['name'] }}',
+                    @endif
+                @endforeach
+            ];
+
+            let firstMissingFile = null;
+            for (const fileId of requiredBiodataFiles) {
+                const fileInput = document.getElementById(fileId);
+                const card = fileInput ? fileInput.closest('.border-dashed') : null;
+                if (fileInput && (!fileInput.files || !fileInput.files[0])) {
+                    if (!firstMissingFile) firstMissingFile = fileInput;
+                    if (card) card.classList.add('border-red-500', 'bg-red-50/40');
+                } else if (card) {
+                    card.classList.remove('border-red-500', 'bg-red-50/40');
+                }
+            }
+
+            if (firstMissingFile) {
+                alert('Silakan unggah seluruh Dokumen Biodata yang wajib (*) sebelum melanjutkan ke tahap Unggah Dokumen Berkas.');
+                firstMissingFile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstMissingFile.focus();
+                return;
+            }
+
             goToStep(2);
         }
 
@@ -773,6 +863,57 @@
                 preview.classList.remove('hidden');
             } else if (preview) {
                 preview.classList.add('hidden');
+            }
+        }
+
+        function handleDocumentFileChange(input, previewId, allowedMimesCsv, maxMb, academicType) {
+            const preview = document.getElementById(previewId);
+
+            if (!input || !input.files || !input.files[0]) {
+                if (preview) preview.classList.add('hidden');
+                return;
+            }
+
+            const file = input.files[0];
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
+            const allowedExts = allowedMimesCsv.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+            const maxBytes = maxMb * 1024 * 1024;
+
+            if (!allowedExts.includes(ext)) {
+                input.value = '';
+                if (preview) {
+                    preview.className = 'text-xs font-semibold text-red-700 bg-red-50 p-2 rounded-lg border border-red-200 text-center';
+                    preview.textContent = `Format berkas tidak valid (.${ext || '?'}). Harap unggah format: ${allowedExts.map(e => e.toUpperCase()).join('/')}.`;
+                    preview.classList.remove('hidden');
+                }
+                alert(`Format berkas tidak sesuai. Format yang diizinkan: ${allowedExts.map(e => e.toUpperCase()).join('/')}.`);
+                return;
+            }
+
+            if (file.size > maxBytes) {
+                input.value = '';
+                if (preview) {
+                    preview.className = 'text-xs font-semibold text-red-700 bg-red-50 p-2 rounded-lg border border-red-200 text-center';
+                    preview.textContent = `Ukuran berkas melebihi batas maksimal ${maxMb}MB.`;
+                    preview.classList.remove('hidden');
+                }
+                alert(`Ukuran berkas terlalu besar. Maksimal ${maxMb}MB.`);
+                return;
+            }
+
+            if (preview) {
+                preview.className = 'hidden text-xs font-semibold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200 text-center';
+            }
+
+            const card = input.closest('.border-dashed');
+            if (card) {
+                card.classList.remove('border-red-500', 'bg-red-50/40');
+            }
+
+            if (academicType) {
+                handleAcademicFileInput(input, previewId, academicType);
+            } else {
+                handleFilePreview(input.id, previewId);
             }
         }
     </script>
@@ -1253,19 +1394,23 @@
                         `;
                     }
 
-                    // Sinkronkan berkas ke input step 2 jika relevan
+                    // Sinkronkan berkas ke input step 2 jika formatnya sesuai dengan accept input tujuan
                     const fileRaportInput = document.getElementById('file_raport');
                     const fileUtbkInput = document.getElementById('file_utbk');
                     const targetInput = fileRaportInput || fileUtbkInput;
                     if (targetInput) {
-                        try {
-                            const dt = new DataTransfer();
-                            dt.items.add(file);
-                            targetInput.files = dt.files;
-                            const previewId = targetInput.id === 'file_raport' ? 'preview_raport' : 'preview_utbk';
-                            handleFilePreview(targetInput.id, previewId);
-                        } catch (e) {
-                            console.warn('Sync academic file warning:', e);
+                        const fileExt = '.' + (file.name.split('.').pop() || '').toLowerCase();
+                        const acceptList = (targetInput.getAttribute('accept') || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+                        if (acceptList.length === 0 || acceptList.includes(fileExt)) {
+                            try {
+                                const dt = new DataTransfer();
+                                dt.items.add(file);
+                                targetInput.files = dt.files;
+                                const previewId = targetInput.id === 'file_raport' ? 'preview_raport' : 'preview_utbk';
+                                handleFilePreview(targetInput.id, previewId);
+                            } catch (e) {
+                                console.warn('Sync academic file warning:', e);
+                            }
                         }
                     }
                 },

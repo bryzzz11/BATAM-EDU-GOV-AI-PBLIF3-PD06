@@ -211,6 +211,7 @@
 
                         <!-- File Rapor / UTBK -->
                         @if($pengajuan->file_raport)
+                            @php $isRaportPdf = str_ends_with(strtolower($pengajuan->file_raport), '.pdf'); @endphp
                             <div class="p-3 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
@@ -221,28 +222,73 @@
                                         Lihat Asli ↗
                                     </a>
                                 </div>
-                                <div class="rounded-xl overflow-hidden border border-gray-300 bg-black flex items-center justify-center max-h-48">
-                                    <img src="{{ route('file.serve', ['path' => $pengajuan->file_raport]) }}" alt="Rapor" class="max-h-48 object-contain">
-                                </div>
+                                @if($isRaportPdf)
+                                    <div class="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-xs text-gray-600 flex items-center justify-between">
+                                        <span class="font-semibold">Dokumen PDF terlampir</span>
+                                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">PDF</span>
+                                    </div>
+                                @else
+                                    <div class="rounded-xl overflow-hidden border border-gray-300 bg-black flex items-center justify-center max-h-48">
+                                        <img src="{{ route('file.serve', ['path' => $pengajuan->file_raport]) }}" alt="Rapor" class="max-h-48 object-contain">
+                                    </div>
+                                @endif
                             </div>
                         @endif
 
                         @if($pengajuan->file_utbk)
+                            @php $isUtbkPdf = str_ends_with(strtolower($pengajuan->file_utbk), '.pdf'); @endphp
                             <div class="p-3 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
                                         <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                        Sertifikat Nilai UTBK
+                                        Sertifikat Hasil UTBK-SNBT
                                     </span>
                                     <a href="{{ route('file.serve', ['path' => $pengajuan->file_utbk]) }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:border-gray-400 text-[11px] font-bold text-gray-700">
                                         Lihat Asli ↗
                                     </a>
                                 </div>
-                                <div class="rounded-xl overflow-hidden border border-gray-300 bg-black flex items-center justify-center max-h-48">
-                                    <img src="{{ route('file.serve', ['path' => $pengajuan->file_utbk]) }}" alt="UTBK" class="max-h-48 object-contain">
-                                </div>
+                                @if($isUtbkPdf)
+                                    <div class="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-xs text-gray-600 flex items-center justify-between">
+                                        <span class="font-semibold">Dokumen PDF terlampir</span>
+                                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">PDF</span>
+                                    </div>
+                                @else
+                                    <div class="rounded-xl overflow-hidden border border-gray-300 bg-black flex items-center justify-center max-h-48">
+                                        <img src="{{ route('file.serve', ['path' => $pengajuan->file_utbk]) }}" alt="UTBK" class="max-h-48 object-contain">
+                                    </div>
+                                @endif
                             </div>
                         @endif
+
+                        @foreach($pengajuan->getDokumenPendukungList() as $doc)
+                            @php
+                                $docPath = $doc['path'] ?? null;
+                                $isPdf = $docPath && str_ends_with(strtolower($docPath), '.pdf');
+                            @endphp
+                            @if($docPath)
+                                <div class="p-3 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                                            <svg class="w-4 h-4 text-gray-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                            <span>{{ $doc['label'] ?? 'Dokumen Pendukung' }}</span>
+                                        </span>
+                                        <a href="{{ route('file.serve', ['path' => $docPath]) }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:border-gray-400 text-[11px] font-bold text-gray-700 shrink-0">
+                                            Lihat Asli ↗
+                                        </a>
+                                    </div>
+                                    @if($isPdf)
+                                        <div class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600 flex items-center justify-between">
+                                            <span class="font-semibold">Dokumen PDF terlampir</span>
+                                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">PDF</span>
+                                        </div>
+                                    @else
+                                        <div class="rounded-xl overflow-hidden border border-gray-300 bg-black flex items-center justify-center max-h-48">
+                                            <img src="{{ route('file.serve', ['path' => $docPath]) }}" alt="{{ $doc['label'] ?? 'Dokumen' }}" class="max-h-48 object-contain">
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                        @endforeach
                     </div>
                 </div>
 

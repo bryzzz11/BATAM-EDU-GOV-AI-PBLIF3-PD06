@@ -33,6 +33,7 @@ class Pengajuan extends Model
         'file_ktp',
         'file_raport',
         'file_utbk',
+        'dokumen_pendukung',
         'status',
         'catatan',
         'ocr_data',
@@ -41,10 +42,45 @@ class Pengajuan extends Model
 
     protected $casts = [
         'tanggal_lahir' => 'date',
+        'dokumen_pendukung' => 'array',
         'ocr_data' => 'array',
         'xai_data' => 'array',
         'ipk_nilai' => 'float',
     ];
+
+    /**
+     * Mengembalikan daftar dokumen pendukung (kompatibel baik dengan kolom JSON baru maupun fallback ocr_data).
+     */
+    public function getDokumenPendukungList(): array
+    {
+        if (is_array($this->dokumen_pendukung) && !empty($this->dokumen_pendukung)) {
+            return $this->dokumen_pendukung;
+        }
+
+        if (is_array($this->ocr_data) && isset($this->ocr_data['dokumen_pendukung']) && is_array($this->ocr_data['dokumen_pendukung'])) {
+            return $this->ocr_data['dokumen_pendukung'];
+        }
+
+        return [];
+    }
+
+    /**
+     * Memeriksa apakah path berkas tertentu dimiliki oleh pengajuan ini.
+     */
+    public function ownsFilePath(string $path): bool
+    {
+        if (in_array($path, [$this->file_ktp, $this->file_raport, $this->file_utbk], true)) {
+            return true;
+        }
+
+        foreach ($this->getDokumenPendukungList() as $doc) {
+            if (($doc['path'] ?? null) === $path) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public function user()
     {

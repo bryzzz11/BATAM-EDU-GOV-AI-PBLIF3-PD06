@@ -78,11 +78,8 @@ Route::middleware('auth')->get('/file/{path}', function (string $path) {
     $user = auth()->user();
     if ($user->role === 'pemohon') {
         $ownsFile = \App\Models\Pengajuan::where('user_id', $user->id)
-            ->where(function ($q) use ($path) {
-                $q->where('file_ktp', $path)
-                  ->orWhere('file_raport', $path)
-                  ->orWhere('file_utbk', $path);
-            })->exists();
+            ->get()
+            ->contains(fn ($p) => $p->ownsFilePath($path));
 
         if (!$ownsFile) {
             abort(403);

@@ -5,10 +5,262 @@ namespace App\Http\Controllers;
 use App\Models\Pengajuan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class PengajuanController extends Controller
 {
+    /**
+     * Skema dokumen upload per jalur (selain KTP yang memakai modul OCR eksisting).
+     */
+    private function getDocumentSchema(string $jalurKey): array
+    {
+        $commonBiodata = [
+            [
+                'name' => 'file_pasfoto',
+                'bagian' => 'biodata',
+                'label' => 'Pasfoto Formal Terbaru',
+                'desc' => 'Pasfoto formal berwarna terbaru dengan latar belakang rapi.',
+                'required' => true,
+                'mimes' => 'jpg,jpeg,png',
+                'accept' => '.jpg,.jpeg,.png',
+                'format_label' => 'JPG/PNG',
+                'max_kb' => 2048,
+                'max_mb' => 2,
+            ],
+            [
+                'name' => 'file_kk',
+                'bagian' => 'biodata',
+                'label' => 'Kartu Keluarga / KK',
+                'desc' => 'Scan Kartu Keluarga (KK) asli yang masih berlaku dan terbaca jelas.',
+                'required' => true,
+                'mimes' => 'pdf',
+                'accept' => '.pdf',
+                'format_label' => 'PDF',
+                'max_kb' => 2048,
+                'max_mb' => 2,
+            ],
+        ];
+
+        return match ($jalurKey) {
+            'snbp' => [
+                'biodata' => $commonBiodata,
+                'berkas' => [
+                    [
+                        'name' => 'file_raport',
+                        'bagian' => 'berkas',
+                        'column' => 'file_raport',
+                        'academic_type' => 'raport',
+                        'label' => 'Rapor SMA/SMK Semester 1–5 Legalisir',
+                        'desc' => 'Scan rapor SMA/SMK semester 1 sampai 5 yang telah dilegalisir resmi sekolah.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 5120,
+                        'max_mb' => 5,
+                    ],
+                    [
+                        'name' => 'file_bukti_kelulusan_snbp',
+                        'bagian' => 'berkas',
+                        'label' => 'Bukti Pengumuman Kelulusan SNBP',
+                        'desc' => 'Tangkapan layar / dokumen resmi bukti dinyatakan lulus seleksi jalur SNBP.',
+                        'required' => true,
+                        'mimes' => 'pdf,jpg,jpeg,png',
+                        'accept' => '.pdf,.jpg,.jpeg,.png',
+                        'format_label' => 'PDF/JPG/PNG',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_registrasi_ulang',
+                        'bagian' => 'berkas',
+                        'label' => 'Bukti Registrasi Ulang / Surat Aktif Kuliah',
+                        'desc' => 'Bukti daftar ulang PTN atau surat keterangan aktif kuliah resmi dari kampus.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_sertifikat_prestasi',
+                        'bagian' => 'berkas',
+                        'label' => 'Sertifikat Prestasi Akademik/Non-Akademik',
+                        'desc' => 'Gabungan sertifikat atau piagam penghargaan prestasi akademik maupun non-akademik (jika ada).',
+                        'required' => false,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 5120,
+                        'max_mb' => 5,
+                    ],
+                    [
+                        'name' => 'file_surat_pernyataan',
+                        'bagian' => 'berkas',
+                        'label' => 'Surat Pernyataan Tidak Menerima Beasiswa Lain',
+                        'desc' => 'Surat pernyataan resmi bermeterai yang menyatakan tidak sedang menerima beasiswa lain.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                ],
+            ],
+            'snbt' => [
+                'biodata' => $commonBiodata,
+                'berkas' => [
+                    [
+                        'name' => 'file_kartu_peserta_utbk',
+                        'bagian' => 'berkas',
+                        'label' => 'Kartu Peserta UTBK-SNBT',
+                        'desc' => 'Kartu tanda peserta resmi ujian UTBK-SNBT.',
+                        'required' => true,
+                        'mimes' => 'pdf,jpg,jpeg,png',
+                        'accept' => '.pdf,.jpg,.jpeg,.png',
+                        'format_label' => 'PDF/JPG/PNG',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_utbk',
+                        'bagian' => 'berkas',
+                        'column' => 'file_utbk',
+                        'academic_type' => 'utbk',
+                        'label' => 'Sertifikat Hasil UTBK-SNBT',
+                        'desc' => 'Sertifikat resmi skor hasil UTBK-SNBT yang diterbitkan panitia SNPMB.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_bukti_kelulusan_snbt',
+                        'bagian' => 'berkas',
+                        'label' => 'Bukti Kelulusan & Registrasi Ulang PTN',
+                        'desc' => 'Bukti pengumuman lulus UTBK-SNBT beserta bukti registrasi ulang di PTN.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_ijazah_skl',
+                        'bagian' => 'berkas',
+                        'label' => 'Ijazah atau Surat Keterangan Lulus / SKL',
+                        'desc' => 'Scan Ijazah SMA/SMK/MA atau Surat Keterangan Lulus (SKL) yang sah.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_surat_pernyataan',
+                        'bagian' => 'berkas',
+                        'label' => 'Surat Pernyataan Tidak Menerima Beasiswa Lain',
+                        'desc' => 'Surat pernyataan resmi bermeterai yang menyatakan tidak sedang menerima beasiswa lain.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                ],
+            ],
+            'hinterland' => [
+                'biodata' => array_merge($commonBiodata, [
+                    [
+                        'name' => 'file_surat_domisili',
+                        'bagian' => 'biodata',
+                        'label' => 'Surat Keterangan Domisili dari Kelurahan/Desa Wilayah Hinterland',
+                        'desc' => 'Surat keterangan domisili resmi dari Kelurahan/Desa di wilayah hinterland Kota Batam.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                ]),
+                'berkas' => [
+                    [
+                        'name' => 'file_ijazah_skl_hinterland',
+                        'bagian' => 'berkas',
+                        'label' => 'Ijazah / SKL atau Surat Keterangan Asal Sekolah Wilayah Hinterland',
+                        'desc' => 'Scan Ijazah, SKL, atau surat keterangan asal sekolah dari wilayah hinterland.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_raport',
+                        'bagian' => 'berkas',
+                        'column' => 'file_raport',
+                        'academic_type' => 'raport',
+                        'label' => 'Rapor / Transkrip Nilai Terakhir',
+                        'desc' => 'Scan rapor semester akhir atau transkrip nilai terakhir yang dilegalisir.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 5120,
+                        'max_mb' => 5,
+                    ],
+                    [
+                        'name' => 'file_bukti_kuliah',
+                        'bagian' => 'berkas',
+                        'label' => 'Bukti Diterima Kuliah / LoA / KTM',
+                        'desc' => 'Surat penerimaan mahasiswa (LoA), bukti lulus seleksi, atau Kartu Tanda Mahasiswa (KTM).',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_sktm_slip_gaji',
+                        'bagian' => 'berkas',
+                        'label' => 'SKTM atau Slip Gaji Orang Tua',
+                        'desc' => 'Surat Keterangan Tidak Mampu (SKTM) atau slip gaji/keterangan penghasilan orang tua.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                    [
+                        'name' => 'file_surat_pernyataan_hinterland',
+                        'bagian' => 'berkas',
+                        'label' => 'Surat Pernyataan Keaslian Dokumen & Tidak Menerima Beasiswa Lain',
+                        'desc' => 'Surat pernyataan resmi keaslian dokumen dan tidak sedang menerima beasiswa lain.',
+                        'required' => true,
+                        'mimes' => 'pdf',
+                        'accept' => '.pdf',
+                        'format_label' => 'PDF',
+                        'max_kb' => 2048,
+                        'max_mb' => 2,
+                    ],
+                ],
+            ],
+            default => ['biodata' => [], 'berkas' => []],
+        };
+    }
+
     /**
      * Halaman Pilih Jalur Beasiswa (3 Card Jalur)
      */
@@ -39,20 +291,6 @@ class PengajuanController extends Controller
                 'subtitle' => 'Seleksi Nasional Berdasarkan Prestasi',
                 'nominal' => 'Rp 6.000.000 / semester',
                 'color' => 'green',
-                'required_docs' => [
-                    [
-                        'name' => 'file_ktp',
-                        'label' => 'Scan e-KTP Kota Batam',
-                        'desc' => 'File KTP asli Kota Batam (format JPG, PNG, atau PDF maks 5MB). Pastikan NIK dan foto terbaca jelas.',
-                        'required' => true,
-                    ],
-                    [
-                        'name' => 'file_raport',
-                        'label' => 'Scan Rapor SMA / Transkrip Nilai',
-                        'desc' => 'Scan rapor semester akhir SMA/SMK atau transkrip nilai resmi (format JPG, PNG, atau PDF maks 5MB).',
-                        'required' => true,
-                    ],
-                ],
             ],
             'snbt' => [
                 'code' => 'SNBT-02',
@@ -60,20 +298,6 @@ class PengajuanController extends Controller
                 'subtitle' => 'Seleksi Nasional Berdasarkan Tes UTBK',
                 'nominal' => 'Rp 7.000.000 / semester',
                 'color' => 'blue',
-                'required_docs' => [
-                    [
-                        'name' => 'file_ktp',
-                        'label' => 'Scan e-KTP Kota Batam',
-                        'desc' => 'File KTP asli Kota Batam (format JPG, PNG, atau PDF maks 5MB). Pastikan NIK terbaca jelas.',
-                        'required' => true,
-                    ],
-                    [
-                        'name' => 'file_utbk',
-                        'label' => 'Sertifikat Nilai UTBK Resmi',
-                        'desc' => 'Sertifikat resmi hasil skor tes UTBK-SNBT dari Balai Pengelolaan Pengujian Pendidikan (maks 5MB).',
-                        'required' => true,
-                    ],
-                ],
             ],
             'hinterland' => [
                 'code' => 'HTL-03',
@@ -81,21 +305,14 @@ class PengajuanController extends Controller
                 'subtitle' => 'Afirmasi Wilayah Kepulauan & Pesisir Batam',
                 'nominal' => 'Rp 6.000.000 / semester',
                 'color' => 'amber',
-                'required_docs' => [
-                    [
-                        'name' => 'file_ktp',
-                        'label' => 'Scan e-KTP Domisili Hinterland Batam',
-                        'desc' => 'Scan e-KTP asli yang menunjukkan domisili di wilayah kepulauan (Belakang Padang, Galang, Bulang, dll. maks 5MB).',
-                        'required' => true,
-                    ],
-                ],
             ],
         ];
 
         $currentJalur = $jalurMeta[$jalurKey];
+        $documentSchema = $this->getDocumentSchema($jalurKey);
         $user = Auth::user();
 
-        return view('pengajuan.form', compact('jalurKey', 'currentJalur', 'user'));
+        return view('pengajuan.form', compact('jalurKey', 'currentJalur', 'documentSchema', 'user'));
     }
 
     /**
@@ -109,6 +326,9 @@ class PengajuanController extends Controller
         if (!in_array($jalurKey, $validJalur)) {
             return redirect()->route('pengajuan.index')->with('error', 'Jalur beasiswa tidak valid.');
         }
+
+        $documentSchema = $this->getDocumentSchema($jalurKey);
+        $allDocs = array_merge($documentSchema['biodata'], $documentSchema['berkas']);
 
         // Rules Validasi
         $rules = [
@@ -131,10 +351,9 @@ class PengajuanController extends Controller
             'ocr_data'       => 'nullable|string',
         ];
 
-        if ($jalurKey === 'snbp') {
-            $rules['file_raport'] = 'required|file|mimes:pdf,jpg,jpeg,png|max:5120';
-        } elseif ($jalurKey === 'snbt') {
-            $rules['file_utbk'] = 'required|file|mimes:pdf,jpg,jpeg,png|max:5120';
+        foreach ($allDocs as $doc) {
+            $reqRule = $doc['required'] ? 'required' : 'nullable';
+            $rules[$doc['name']] = "{$reqRule}|file|mimes:{$doc['mimes']}|max:{$doc['max_kb']}";
         }
 
         $validated = $request->validate($rules);
@@ -154,19 +373,32 @@ class PengajuanController extends Controller
         }
 
         $fileRaportPath = null;
-        if ($request->hasFile('file_raport')) {
-            $raportFile = $request->file('file_raport');
-            $raportFileName = 'raport_' . time() . '_' . Str::random(6) . '.' . $raportFile->getClientOriginalExtension();
-            $raportFile->move($destinationPath, $raportFileName);
-            $fileRaportPath = 'pengajuan/' . $raportFileName;
-        }
-
         $fileUtbkPath = null;
-        if ($request->hasFile('file_utbk')) {
-            $utbkFile = $request->file('file_utbk');
-            $utbkFileName = 'utbk_' . time() . '_' . Str::random(6) . '.' . $utbkFile->getClientOriginalExtension();
-            $utbkFile->move($destinationPath, $utbkFileName);
-            $fileUtbkPath = 'pengajuan/' . $utbkFileName;
+        $dokumenPendukung = [];
+
+        foreach ($allDocs as $doc) {
+            $field = $doc['name'];
+            if (!$request->hasFile($field)) {
+                continue;
+            }
+
+            $uploadedFile = $request->file($field);
+            $prefixName = Str::replaceFirst('file_', '', $field);
+            $savedName = $prefixName . '_' . time() . '_' . Str::random(6) . '.' . $uploadedFile->getClientOriginalExtension();
+            $uploadedFile->move($destinationPath, $savedName);
+            $savedPath = 'pengajuan/' . $savedName;
+
+            if (($doc['column'] ?? null) === 'file_raport') {
+                $fileRaportPath = $savedPath;
+            } elseif (($doc['column'] ?? null) === 'file_utbk') {
+                $fileUtbkPath = $savedPath;
+            } else {
+                $dokumenPendukung[$field] = [
+                    'label'  => $doc['label'],
+                    'bagian' => $doc['bagian'],
+                    'path'   => $savedPath,
+                ];
+            }
         }
 
         // Generate No. Registrasi Unik (Sequential — anti race condition)
@@ -194,8 +426,14 @@ class PengajuanController extends Controller
             }
         }
 
+        $hasDokumenColumn = Schema::hasColumn('pengajuans', 'dokumen_pendukung');
+        if (!$hasDokumenColumn && !empty($dokumenPendukung)) {
+            $parsedOcrData = is_array($parsedOcrData) ? $parsedOcrData : [];
+            $parsedOcrData['dokumen_pendukung'] = $dokumenPendukung;
+        }
+
         // Simpan Record Pengajuan
-        $pengajuan = Pengajuan::create([
+        $createPayload = [
             'user_id'          => Auth::id(),
             'nomor_registrasi' => $nomorRegistrasi,
             'jalur'            => $prefix,
@@ -220,7 +458,13 @@ class PengajuanController extends Controller
             'status'           => 'menunggu_verifikasi',
             'catatan'          => 'Berkas berhasil diajukan dan siap diverifikasi.',
             'ocr_data'         => $parsedOcrData,
-        ]);
+        ];
+
+        if ($hasDokumenColumn) {
+            $createPayload['dokumen_pendukung'] = $dokumenPendukung;
+        }
+
+        $pengajuan = Pengajuan::create($createPayload);
 
         // Jalankan Analisis xAI secara otomatis terhadap data eksternal
         try {
@@ -255,7 +499,9 @@ class PengajuanController extends Controller
         }
 
         $jalurKey = strtolower($pengajuan->jalur);
-        return view('pengajuan.perbaikan', compact('pengajuan', 'jalurKey'));
+        $documentSchema = $this->getDocumentSchema($jalurKey);
+
+        return view('pengajuan.perbaikan', compact('pengajuan', 'jalurKey', 'documentSchema'));
     }
 
     /**
@@ -268,6 +514,10 @@ class PengajuanController extends Controller
         if ($pengajuan->status !== 'perlu_perbaikan') {
             return redirect()->route('dashboard')->with('error', 'Status pengajuan tidak valid untuk perbaikan.');
         }
+
+        $jalurKey = strtolower($pengajuan->jalur);
+        $documentSchema = $this->getDocumentSchema($jalurKey);
+        $allDocs = array_merge($documentSchema['biodata'], $documentSchema['berkas']);
 
         $rules = [
             'nama_lengkap'   => 'required|string|max:255',
@@ -286,9 +536,11 @@ class PengajuanController extends Controller
             'semester'       => 'required|integer|min:1|max:14',
             'ipk_nilai'      => 'nullable|numeric|min:0|max:100.00',
             'file_ktp'       => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-            'file_raport'    => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-            'file_utbk'      => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ];
+
+        foreach ($allDocs as $doc) {
+            $rules[$doc['name']] = "nullable|file|mimes:{$doc['mimes']}|max:{$doc['max_kb']}";
+        }
 
         $validated = $request->validate($rules);
 
@@ -304,18 +556,43 @@ class PengajuanController extends Controller
             $validated['file_ktp'] = 'pengajuan/' . $ktpFileName;
         }
 
-        if ($request->hasFile('file_raport')) {
-            $raportFile = $request->file('file_raport');
-            $raportFileName = 'raport_' . time() . '_' . Str::random(6) . '.' . $raportFile->getClientOriginalExtension();
-            $raportFile->move($destinationPath, $raportFileName);
-            $validated['file_raport'] = 'pengajuan/' . $raportFileName;
+        $existingPendukung = $pengajuan->getDokumenPendukungList();
+        $pendukungUpdated = false;
+
+        foreach ($allDocs as $doc) {
+            $field = $doc['name'];
+            if (!$request->hasFile($field)) {
+                continue;
+            }
+
+            $uploadedFile = $request->file($field);
+            $prefixName = Str::replaceFirst('file_', '', $field);
+            $savedName = $prefixName . '_' . time() . '_' . Str::random(6) . '.' . $uploadedFile->getClientOriginalExtension();
+            $uploadedFile->move($destinationPath, $savedName);
+            $savedPath = 'pengajuan/' . $savedName;
+
+            if (($doc['column'] ?? null) === 'file_raport') {
+                $validated['file_raport'] = $savedPath;
+            } elseif (($doc['column'] ?? null) === 'file_utbk') {
+                $validated['file_utbk'] = $savedPath;
+            } else {
+                $existingPendukung[$field] = [
+                    'label'  => $doc['label'],
+                    'bagian' => $doc['bagian'],
+                    'path'   => $savedPath,
+                ];
+                $pendukungUpdated = true;
+            }
         }
 
-        if ($request->hasFile('file_utbk')) {
-            $utbkFile = $request->file('file_utbk');
-            $utbkFileName = 'utbk_' . time() . '_' . Str::random(6) . '.' . $utbkFile->getClientOriginalExtension();
-            $utbkFile->move($destinationPath, $utbkFileName);
-            $validated['file_utbk'] = 'pengajuan/' . $utbkFileName;
+        if ($pendukungUpdated) {
+            if (Schema::hasColumn('pengajuans', 'dokumen_pendukung')) {
+                $validated['dokumen_pendukung'] = $existingPendukung;
+            } else {
+                $ocrData = is_array($pengajuan->ocr_data) ? $pengajuan->ocr_data : [];
+                $ocrData['dokumen_pendukung'] = $existingPendukung;
+                $validated['ocr_data'] = $ocrData;
+            }
         }
 
         $validated['status'] = 'menunggu_verifikasi';
