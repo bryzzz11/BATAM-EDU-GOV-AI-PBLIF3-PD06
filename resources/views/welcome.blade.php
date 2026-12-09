@@ -75,10 +75,10 @@
                         Ajukan bantuan pendidikan secara digital dengan proses verifikasi dokumen yang dibantu teknologi AI dan diawasi langsung oleh Pemerintah Kota Batam.
                     </p>
                     <div class="flex flex-col sm:flex-row gap-4 mb-8">
-                        <a href="#" class="inline-flex justify-center items-center px-8 py-3.5 border border-transparent text-base font-semibold rounded-lg shadow-sm text-white bg-[#166534] hover:bg-green-800 transition-colors">
+                        <a href="{{ auth()->check() && auth()->user()->role === 'pemohon' ? route('pengajuan.index') : route('login') }}" class="inline-flex justify-center items-center px-8 py-3.5 border border-transparent text-base font-semibold rounded-lg shadow-sm text-white bg-[#166534] hover:bg-green-800 transition-colors">
                             Ajukan Bantuan Sekarang
                         </a>
-                        <a href="#" class="inline-flex justify-center items-center px-8 py-3.5 border border-gray-300 text-base font-semibold rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors shadow-sm">
+                        <a href="#section-lacak" class="inline-flex justify-center items-center px-8 py-3.5 border border-gray-300 text-base font-semibold rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors shadow-sm">
                             Cek Status Pengajuan
                         </a>
                     </div>
@@ -182,17 +182,17 @@
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-gray-100">
             <div class="p-6">
                 <div class="flex justify-between items-start mb-2">
-                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Total Alokasi APBD</p>
+                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Regulasi Resmi</p>
                 </div>
-                <p class="text-2xl font-extrabold text-gray-900 mb-1">Rp 14.8 Miliar</p>
-                <p class="text-xs text-gray-500">Tahun Anggaran Berjalan 2025</p>
+                <p class="text-2xl font-extrabold text-gray-900 mb-1">Perwako 2026</p>
+                <p class="text-xs text-gray-500">Peraturan Wali Kota No. 5 &amp; 6</p>
             </div>
             <div class="p-6">
                 <div class="flex justify-between items-start mb-2">
-                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Target Penerima</p>
+                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Total Kuota Tersedia</p>
                 </div>
-                <p class="text-2xl font-extrabold text-gray-900 mb-1">3.420 Kuota</p>
-                <p class="text-xs text-gray-500">Mahasiswa D3, D4 & S1 Aktif</p>
+                <p class="text-2xl font-extrabold text-gray-900 mb-1">{{ number_format($totalKuota ?? 1250) }} Kuota</p>
+                <p class="text-xs text-gray-500">3 Program Beasiswa Kuliah</p>
             </div>
             <div class="p-6">
                 <div class="flex justify-between items-start mb-2">
@@ -266,126 +266,57 @@
     <div class="bg-gray-50 mt-20 pb-20 pt-16 border-y border-gray-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="mb-12">
-                <span class="text-xs font-bold text-[#166534] tracking-wider uppercase">Pilihan Jalur Beasiswa</span>
-                <h2 class="text-3xl font-bold text-gray-900 mt-2 mb-4">Kategori Bantuan Pendidikan Tinggi 2025</h2>
-                <p class="text-gray-600 max-w-2xl">Pemerintah Kota Batam membuka tiga jalur seleksi terbuka untuk memastikan pemerataan akses perkuliahan bagi seluruh putra-putri daerah.</p>
+                <span class="text-xs font-bold text-[#166534] tracking-wider uppercase">Peraturan Wali Kota Batam No. 5 &amp; 6 Tahun 2026</span>
+                <h2 class="text-3xl font-bold text-gray-900 mt-2 mb-4">3 Program Beasiswa Pendidikan Tinggi Pemko Batam</h2>
+                <p class="text-gray-600 max-w-2xl">Pemerintah Kota Batam menyediakan tiga kategori utama bantuan kuliah: Beasiswa Berprestasi (SNBP), Beasiswa Tidak Mampu (SNBT), dan Beasiswa Hinterland.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Card 1: SNBP -->
-                <div class="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                    <div class="flex justify-between items-start mb-6">
-                        <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path></svg>
+                @foreach(($programs ?? collect()) as $prog)
+                    @php
+                        $isFeatured = $prog->kode === 'SNBT';
+                        $targetUrl = auth()->check() && auth()->user()->role === 'pemohon'
+                            ? route('pengajuan.form', strtolower($prog->kode))
+                            : route('login');
+                    @endphp
+                    <div class="bg-white rounded-2xl p-8 {{ $isFeatured ? 'border-2 border-[#166534] shadow-md relative' : 'border border-gray-200 shadow-sm hover:shadow-md transition-shadow' }} flex flex-col justify-between">
+                        <div>
+                            @if($isFeatured)
+                                <div class="absolute top-0 right-0 left-0 bg-[#166534] text-white text-xs font-bold text-center py-1 rounded-t-xl -mt-0.5">AFIRMASI KELUARGA KURANG MAMPU</div>
+                            @endif
+                            <div class="flex justify-between items-start mb-6 {{ $isFeatured ? 'mt-4' : '' }}">
+                                <span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2.5 py-1 rounded uppercase">{{ $prog->kategori_badge ?? $prog->kode }}</span>
+                                <span class="text-xs font-bold text-emerald-700">Sisa {{ $prog->sisaSlot() }} / {{ $prog->kuota }}</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-900 mb-2">{{ $prog->nama_program }}</h3>
+                            <p class="text-sm text-gray-500 mb-4 min-h-[64px]">{{ $prog->deskripsi }}</p>
+
+                            <div class="bg-gray-50 rounded-lg p-3 mb-6 border border-gray-100">
+                                <p class="text-xs text-gray-500 mb-1">Pagu Dukungan Finansial:</p>
+                                <p class="font-bold text-[#166534]">{{ $prog->nominal_bantuan }}</p>
+                            </div>
+
+                            <ul class="text-sm text-gray-600 space-y-3 mb-8">
+                                @foreach(array_slice($prog->persyaratan ?? [], 0, 3) as $syarat)
+                                    <li class="flex gap-2">
+                                        <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                        <span>{{ $syarat }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
                         </div>
-                        <span class="bg-gray-100 text-gray-600 text-[10px] font-bold px-2 py-1 rounded uppercase">PRESTASI</span>
-                    </div>
-                    <h3 class="text-lg font-bold text-gray-900 mb-2">Jalur SNBP</h3>
-                    <p class="text-sm text-gray-500 mb-4 h-16">Dikhususkan bagi mahasiswa yang lulus dan diterima di PTN melalui jalur Seleksi Nasional Berdasarkan Prestasi (SNBP).</p>
-                    
-                    <div class="bg-gray-50 rounded-lg p-3 mb-6 border border-gray-100">
-                        <p class="text-xs text-gray-500 mb-1">Pagu Dukungan Finansial:</p>
-                        <p class="font-bold text-gray-900">Rp 6.000.000 / Semester</p>
-                    </div>
 
-                    <ul class="text-sm text-gray-600 space-y-3 mb-8">
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Lulus SNBP tahun berjalan dan terdaftar resmi di PTN</span>
-                        </li>
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Surat Keterangan Aktif Kuliah / Bukti Registrasi</span>
-                        </li>
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Tidak sedang menerima beasiswa instansi lain</span>
-                        </li>
-                    </ul>
-
-                    <div class="flex justify-between items-center text-xs mb-4">
-                        <span class="text-gray-500">Batas Akhir:</span>
-                        <span class="font-bold text-gray-900">28 Februari 2025</span>
-                    </div>
-                    <a href="#" class="block w-full py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 text-center rounded-lg font-semibold text-sm transition-colors">Pilih Jalur SNBP</a>
-                </div>
-
-                <!-- Card 2: SNBT -->
-                <div class="bg-white rounded-2xl p-8 border-2 border-[#166534] shadow-md relative">
-                    <div class="absolute top-0 right-0 left-0 bg-[#166534] text-white text-xs font-bold text-center py-1 rounded-t-xl -mt-0.5">TERBANYAK DIMINATI</div>
-                    <div class="flex justify-between items-start mb-6 mt-4">
-                        <div class="w-12 h-12 bg-green-50 text-[#166534] rounded-xl flex items-center justify-center">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-4">
+                                <span class="text-gray-500">Batas Akhir:</span>
+                                <span class="font-bold text-gray-900">{{ $prog->tanggal_tutup?->format('d M Y') ?? '31 Des 2026' }}</span>
+                            </div>
+                            <a href="{{ $targetUrl }}" class="block w-full py-3 px-4 {{ $isFeatured ? 'bg-[#166534] hover:bg-green-800 text-white shadow-sm' : 'bg-gray-100 hover:bg-gray-200 text-gray-800' }} text-center rounded-lg font-semibold text-sm transition-colors">
+                                Ajukan {{ $prog->kode }}
+                            </a>
                         </div>
-                        <span class="bg-green-100 text-green-700 text-[10px] font-bold px-2 py-1 rounded uppercase">TES TERTULIS</span>
                     </div>
-                    <h3 class="text-lg font-bold text-gray-900 mb-2">Jalur SNBT</h3>
-                    <p class="text-sm text-gray-500 mb-4 h-16">Dikhususkan bagi mahasiswa yang lulus dan diterima di PTN melalui jalur Seleksi Nasional Berdasarkan Tes (SNBT).</p>
-                    
-                    <div class="bg-gray-50 rounded-lg p-3 mb-6 border border-gray-100">
-                        <p class="text-xs text-gray-500 mb-1">Pagu Dukungan Finansial:</p>
-                        <p class="font-bold text-[#166534]">Rp 7.000.000 / Semester</p>
-                    </div>
-
-                    <ul class="text-sm text-gray-600 space-y-3 mb-8">
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Lulus SNBT tahun berjalan dan melampirkan skor UTBK</span>
-                        </li>
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Terdaftar resmi sebagai mahasiswa aktif di PTN</span>
-                        </li>
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Tidak sedang menerima beasiswa KIP-Kuliah</span>
-                        </li>
-                    </ul>
-
-                    <div class="flex justify-between items-center text-xs mb-4">
-                        <span class="text-gray-500">Batas Akhir:</span>
-                        <span class="font-bold text-gray-900">28 Februari 2025</span>
-                    </div>
-                    <a href="#" class="block w-full py-3 px-4 bg-[#166534] hover:bg-green-800 text-white text-center rounded-lg font-semibold text-sm transition-colors shadow-sm">Pilih Jalur SNBT</a>
-                </div>
-
-                <!-- Card 3: Hinterland -->
-                <div class="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                    <div class="flex justify-between items-start mb-6">
-                        <div class="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        </div>
-                        <span class="bg-gray-100 text-gray-600 text-[10px] font-bold px-2 py-1 rounded uppercase">Hinterland & Pesisir</span>
-                    </div>
-                    <h3 class="text-lg font-bold text-gray-900 mb-2">Jalur Khusus Hinterland</h3>
-                    <p class="text-sm text-gray-500 mb-4 h-16">Afirmasi putra-putri kepulauan (Belakang Padang, Bulang, Galang, dan pulau penyangga Batam).</p>
-                    
-                    <div class="bg-gray-50 rounded-lg p-3 mb-6 border border-gray-100">
-                        <p class="text-xs text-gray-500 mb-1">Pagu Dukungan Finansial:</p>
-                        <p class="font-bold text-gray-900">Rp 6.000.000 / Semester</p>
-                    </div>
-
-                    <ul class="text-sm text-gray-600 space-y-3 mb-8">
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>KTP & KK domisili tetap di kecamatan hinterland min. 5 th</span>
-                        </li>
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Lulusan SMA/SMK di wilayah pulau pesisir Batam</span>
-                        </li>
-                        <li class="flex gap-2">
-                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Terdaftar pada PTN/PTS dan tidak menerima beasiswa lain</span>
-                        </li>
-                    </ul>
-
-                    <div class="flex justify-between items-center text-xs mb-4">
-                        <span class="text-gray-500">Batas Akhir:</span>
-                        <span class="font-bold text-gray-900">05 Maret 2025</span>
-                    </div>
-                    <a href="#" class="block w-full py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 text-center rounded-lg font-semibold text-sm transition-colors">Pilih Jalur Hinterland</a>
-                </div>
+                @endforeach
             </div>
         </div>
     </div>
@@ -849,25 +780,23 @@
                         <button type="submit" class="text-white bg-[#166534] hover:bg-green-800 font-bold rounded-lg text-sm px-8 py-4 text-center transition-colors shadow-sm whitespace-nowrap">Lacak Berkas</button>
                     </form>
 
-                    <!-- Lacak Result Simulation Box (Hidden by default) -->
+                    <!-- Lacak Result Real Box (Hidden by default) -->
                     <div id="lacak-result" class="hidden mt-6 bg-white border border-gray-200 rounded-2xl p-6 shadow-md transition-all">
-                        <div class="flex justify-between items-start mb-3 border-b pb-3">
+                        <div class="flex justify-between items-start mb-3 border-b pb-3 gap-3">
                             <div>
                                 <span class="text-[10px] uppercase font-bold text-gray-400">Nomor Registrasi:</span>
-                                <p id="result-reg-id" class="font-mono font-bold text-gray-900 text-base">BTM-EDU-2025-0819</p>
+                                <p id="result-reg-id" class="font-mono font-bold text-gray-900 text-base">-</p>
+                                <p id="result-program" class="text-xs text-gray-500 mt-0.5">-</p>
                             </div>
-                            <span class="bg-amber-100 text-amber-800 font-bold text-xs px-2.5 py-1 rounded-full">Tahap 3: Verifikasi Sistem</span>
+                            <span id="result-status-badge" class="bg-blue-100 text-blue-800 font-bold text-xs px-2.5 py-1 rounded-full shrink-0">-</span>
                         </div>
-                        <div class="space-y-2 text-xs text-gray-600 mb-4">
-                            <p class="flex items-center gap-2"><svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Data Kependudukan NIK: Terverifikasi Disdukcapil Batam</p>
-                            <p class="flex items-center gap-2"><svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Berkas Digital: 4/4 Dokumen Terunggah Lengkap</p>
-                            <p class="flex items-center gap-2"><svg class="w-4 h-4 text-amber-500 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg> Status Saat Ini: Pengecekan silang otomatis PDDIKTI sedang berlangsung</p>
-                        </div>
+                        <p id="result-catatan" class="text-xs text-gray-600 mb-3 leading-relaxed">-</p>
                         <div class="flex justify-between items-center text-xs pt-3 border-t">
-                            <span class="text-gray-400">Estimasi Keputusan: 3 - 5 hari kerja</span>
+                            <span id="result-updated" class="text-gray-400">-</span>
                             <a href="{{ route('bantuan') }}" class="font-bold text-[#166534] hover:underline">Butuh Bantuan?</a>
                         </div>
                     </div>
+                    <div id="lacak-error" class="hidden mt-4 bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-xs font-semibold"></div>
                 </div>
                 
                 <!-- Info Box -->
@@ -984,16 +913,38 @@
             }
         }
 
-        function handleLacakSubmit(event) {
+        async function handleLacakSubmit(event) {
             event.preventDefault();
             const inputVal = document.getElementById('lacak-input').value.trim();
             const resultBox = document.getElementById('lacak-result');
-            const resultRegId = document.getElementById('result-reg-id');
-            
-            if (inputVal) {
-                resultRegId.innerText = inputVal.toUpperCase();
+            const errorBox = document.getElementById('lacak-error');
+
+            if (!inputVal) return;
+
+            errorBox.classList.add('hidden');
+            resultBox.classList.add('hidden');
+
+            try {
+                const res = await fetch(`{{ route('lacak.berkas') }}?q=${encodeURIComponent(inputVal)}`);
+                const data = await res.json();
+
+                if (!res.ok || !data.found) {
+                    errorBox.textContent = data.message || 'Data pengajuan tidak ditemukan.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+
+                document.getElementById('result-reg-id').innerText = data.nomor_registrasi;
+                document.getElementById('result-program').innerText = data.program;
+                document.getElementById('result-status-badge').innerText = data.status_label;
+                document.getElementById('result-catatan').innerText = data.catatan || 'Berkas sedang diproses.';
+                document.getElementById('result-updated').innerText = 'Diperbarui: ' + data.updated_at;
+
                 resultBox.classList.remove('hidden');
                 resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (err) {
+                errorBox.textContent = 'Gagal memeriksa status berkas. Silakan coba lagi.';
+                errorBox.classList.remove('hidden');
             }
         }
     </script>

@@ -14,45 +14,7 @@
 </head>
 <body class="min-h-screen bg-[#F8F9FA] text-gray-900 antialiased flex flex-col selection:bg-green-200">
 
-    <!-- Top Navigation Header -->
-    <header class="bg-black text-white border-b border-neutral-800 sticky top-0 z-30 shadow-md">
-        <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
-            <div class="flex items-center gap-4">
-                <a href="{{ route('pegawai.dashboard') }}" class="flex items-center gap-3">
-                    <img src="{{ asset('Lambang_Kota_Batam.png') }}" alt="Lambang Kota Batam" class="h-9 w-9 object-contain">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">Pemerintah Kota Batam</span>
-                            <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-neutral-800 text-gray-300 border border-neutral-700">PBLIF3-PD06</span>
-                        </div>
-                        <p class="font-extrabold text-sm tracking-tight text-white">BATAM EDU-GOV AI &bull; Pangkalan Data Eksternal</p>
-                    </div>
-                </a>
-            </div>
-
-            <div class="flex items-center gap-3">
-                <a href="{{ route('pegawai.dashboard') }}" class="px-3.5 py-2 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-xs font-bold text-gray-300 transition-colors flex items-center gap-2">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                    <span>Dashboard Berkas</span>
-                </a>
-
-                <span class="px-3 py-1 rounded-xl text-xs font-extrabold uppercase tracking-wide border
-                    @if($role === 'admin') bg-purple-950 text-purple-300 border-purple-800/60
-                    @elseif($role === 'verifikator') bg-blue-950 text-blue-300 border-blue-800/60
-                    @else bg-emerald-950 text-emerald-300 border-emerald-800/60 @endif">
-                    {{ $role === 'pimpinan' ? 'Pengambil Keputusan' : ucfirst($role) }}
-                </span>
-
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-2 text-xs font-bold text-gray-300 hover:text-red-400 hover:border-red-900/50 hover:bg-neutral-800 transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                        <span class="hidden sm:inline">Keluar</span>
-                    </button>
-                </form>
-            </div>
-        </div>
-    </header>
+    <x-pegawai-header />
 
     <!-- Main Content -->
     <main class="mx-auto max-w-7xl w-full px-6 py-8 flex-1 space-y-8">
@@ -189,8 +151,9 @@
                         <div>
                             <label class="block text-xs font-bold text-gray-700 uppercase mb-2">3. Pilih Berkas Spreadsheet *</label>
                             <div class="border-2 border-dashed border-gray-300 rounded-2xl p-4 bg-gray-50 hover:bg-gray-100/80 transition-all text-center space-y-2 relative">
-                                <input type="file" name="file_excel" id="file_excel" accept=".xlsx,.xls,.csv" required class="block w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#166534] file:text-white hover:file:bg-green-800 file:cursor-pointer cursor-pointer">
+                                <input type="file" name="file_excel" id="file_excel" accept=".xlsx,.xls,.csv" required onchange="autoDetectImportTarget(this)" class="block w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#166534] file:text-white hover:file:bg-green-800 file:cursor-pointer cursor-pointer">
                                 <p class="text-[11px] text-gray-400">Mendukung: <strong>.xlsx</strong> (Excel), <strong>.xls</strong>, dan <strong>.csv</strong> (Maks 10MB)</p>
+                                <p id="import-target-hint" class="hidden text-[11px] font-bold text-emerald-700"></p>
                             </div>
 
                             <button type="submit" class="mt-3 w-full py-3 px-4 rounded-xl bg-[#166534] hover:bg-green-800 text-white font-extrabold text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
@@ -200,6 +163,65 @@
                         </div>
                     </div>
                 </form>
+
+                <!-- Tambah 1 Baris Manual Cepat -->
+                <details class="border-t border-gray-100 pt-4">
+                    <summary class="cursor-pointer text-xs font-extrabold text-[#166534] hover:underline">+ Tambah 1 Data Referensi Manual ({{ $activeTab === 'akademik' ? 'Akademik Kemdikbud' : 'Dukcapil Batam' }})</summary>
+                    @if($activeTab === 'dukcapil')
+                        <form action="{{ route('pegawai.data-eksternal.store') }}" method="POST" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                            @csrf
+                            <input type="hidden" name="tipe_data" value="dukcapil">
+                            <input type="text" name="nik" required placeholder="NIK (16 digit) *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 font-mono">
+                            <input type="text" name="nama_lengkap" required placeholder="Nama Lengkap *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <input type="text" name="tempat_lahir" required value="Batam" placeholder="Tempat Lahir *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <input type="date" name="tanggal_lahir" required class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <select name="jenis_kelamin" required class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                                <option value="Laki-laki">Laki-laki</option>
+                                <option value="Perempuan">Perempuan</option>
+                            </select>
+                            <input type="text" name="kecamatan" required placeholder="Kecamatan *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <input type="text" name="kelurahan" required placeholder="Kelurahan *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <input type="text" name="alamat_lengkap" required placeholder="Alamat Lengkap *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <select name="status_kependudukan" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                                <option value="AKTIF">AKTIF</option>
+                                <option value="TIDAK_AKTIF_PINDAH">TIDAK_AKTIF_PINDAH</option>
+                            </select>
+                            <div class="flex gap-2">
+                                <select name="kategori_wilayah" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 flex-1">
+                                    <option value="MAINLAND">MAINLAND</option>
+                                    <option value="HINTERLAND">HINTERLAND</option>
+                                    <option value="LUAR_BATAM">LUAR_BATAM</option>
+                                </select>
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-gray-900 text-white font-bold">Simpan</button>
+                            </div>
+                        </form>
+                    @else
+                        <form action="{{ route('pegawai.data-eksternal.store') }}" method="POST" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                            @csrf
+                            <input type="hidden" name="tipe_data" value="akademik">
+                            <input type="text" name="nik" required placeholder="NIK *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 font-mono">
+                            <input type="text" name="nisn" placeholder="NISN" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 font-mono">
+                            <input type="text" name="nama_lengkap" required placeholder="Nama Lengkap *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <input type="text" name="asal_sekolah" required placeholder="Asal Sekolah *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <select name="jalur_seleksi" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                                <option value="SNBP">SNBP</option>
+                                <option value="SNBT">SNBT</option>
+                                <option value="HINTERLAND">HINTERLAND</option>
+                            </select>
+                            <input type="text" name="nama_kampus_diterima" required placeholder="Kampus Diterima *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <input type="text" name="program_studi_diterima" required placeholder="Program Studi *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <input type="number" step="0.01" name="nilai_rata_rapor" placeholder="Nilai Rapor" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <input type="number" step="0.01" name="skor_utbk" placeholder="Skor UTBK" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <div class="flex gap-2">
+                                <select name="status_kelulusan" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 flex-1">
+                                    <option value="DITERIMA">DITERIMA</option>
+                                    <option value="TIDAK_LOLOS">TIDAK_LOLOS</option>
+                                </select>
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-gray-900 text-white font-bold">Simpan</button>
+                            </div>
+                        </form>
+                    @endif
+                </details>
             </div>
         @endif
 
@@ -283,13 +305,16 @@
                                     </td>
                                     @if($role === 'admin')
                                         <td class="p-4 pr-6 text-center">
-                                            <form action="{{ route('pegawai.data-eksternal.delete', ['type' => 'dukcapil', 'id' => $d->id]) }}" method="POST" onsubmit="return confirm('Hapus data referensi NIK ini?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Hapus">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                </button>
-                                            </form>
+                                            <div class="inline-flex items-center gap-1.5">
+                                                <button type="button" onclick="openEditDukcapilModal({{ $d->id }}, @js($d->nama_lengkap), @js($d->kecamatan), @js($d->kelurahan), @js($d->status_kependudukan), @js($d->kategori_wilayah))" class="px-2 py-1 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-[10px] font-bold">Edit</button>
+                                                <form action="{{ route('pegawai.data-eksternal.delete', ['type' => 'dukcapil', 'id' => $d->id]) }}" method="POST" onsubmit="return confirm('Hapus data referensi NIK ini?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Hapus">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                    </button>
+                                                </form>
+                                            </div>
                                         </td>
                                     @endif
                                 </tr>
@@ -366,13 +391,16 @@
                                     </td>
                                     @if($role === 'admin')
                                         <td class="p-4 pr-6 text-center">
-                                            <form action="{{ route('pegawai.data-eksternal.delete', ['type' => 'akademik', 'id' => $a->id]) }}" method="POST" onsubmit="return confirm('Hapus data referensi akademik ini?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Hapus">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                </button>
-                                            </form>
+                                            <div class="inline-flex items-center gap-1.5">
+                                                <button type="button" onclick="openEditAkademikModal({{ $a->id }}, @js($a->nama_lengkap), @js($a->jalur_seleksi), @js($a->nama_kampus_diterima), @js($a->program_studi_diterima), @js($a->nilai_rata_rapor), @js($a->skor_utbk), @js($a->status_kelulusan))" class="px-2 py-1 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-[10px] font-bold">Edit</button>
+                                                <form action="{{ route('pegawai.data-eksternal.delete', ['type' => 'akademik', 'id' => $a->id]) }}" method="POST" onsubmit="return confirm('Hapus data referensi akademik ini?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Hapus">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                    </button>
+                                                </form>
+                                            </div>
                                         </td>
                                     @endif
                                 </tr>
@@ -400,6 +428,134 @@
     <footer class="bg-white border-t border-gray-200 py-6 text-center text-xs text-gray-500">
         <p>&copy; 2026 Pemerintah Kota Batam &bull; Dinas Pendidikan &bull; Panel Pegawai Sistem Seleksi Beasiswa</p>
     </footer>
+
+    <!-- Modal Edit Dukcapil -->
+    <div id="modal-edit-dukcapil" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border border-gray-200 max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h3 class="text-base font-extrabold text-gray-900">Edit Data Dukcapil</h3>
+                <button type="button" onclick="document.getElementById('modal-edit-dukcapil').classList.add('hidden')" class="text-xs font-bold text-gray-500">Tutup</button>
+            </div>
+            <form id="form-edit-dukcapil" method="POST" class="space-y-3 text-xs">
+                @csrf
+                @method('PUT')
+                <div><label class="block font-bold uppercase mb-1">Nama Lengkap</label><input type="text" name="nama_lengkap" id="ed_duk_nama" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block font-bold uppercase mb-1">Kecamatan</label><input type="text" name="kecamatan" id="ed_duk_kec" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2"></div>
+                    <div><label class="block font-bold uppercase mb-1">Kelurahan</label><input type="text" name="kelurahan" id="ed_duk_kel" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold uppercase mb-1">Status SIAK</label>
+                        <select name="status_kependudukan" id="ed_duk_status" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <option value="AKTIF">AKTIF</option>
+                            <option value="TIDAK_AKTIF_PINDAH">TIDAK_AKTIF_PINDAH</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold uppercase mb-1">Wilayah</label>
+                        <select name="kategori_wilayah" id="ed_duk_wilayah" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <option value="MAINLAND">MAINLAND</option>
+                            <option value="HINTERLAND">HINTERLAND</option>
+                            <option value="LUAR_BATAM">LUAR_BATAM</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('modal-edit-dukcapil').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-gray-300 font-bold">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#166534] text-white font-bold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Akademik -->
+    <div id="modal-edit-akademik" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border border-gray-200 max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h3 class="text-base font-extrabold text-gray-900">Edit Data Akademik</h3>
+                <button type="button" onclick="document.getElementById('modal-edit-akademik').classList.add('hidden')" class="text-xs font-bold text-gray-500">Tutup</button>
+            </div>
+            <form id="form-edit-akademik" method="POST" class="space-y-3 text-xs">
+                @csrf
+                @method('PUT')
+                <div><label class="block font-bold uppercase mb-1">Nama Siswa</label><input type="text" name="nama_lengkap" id="ed_aka_nama" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold uppercase mb-1">Jalur</label>
+                        <select name="jalur_seleksi" id="ed_aka_jalur" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <option value="SNBP">SNBP</option>
+                            <option value="SNBT">SNBT</option>
+                            <option value="HINTERLAND">HINTERLAND</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold uppercase mb-1">Status Kelulusan</label>
+                        <select name="status_kelulusan" id="ed_aka_status" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2">
+                            <option value="DITERIMA">DITERIMA</option>
+                            <option value="TIDAK_LOLOS">TIDAK_LOLOS</option>
+                        </select>
+                    </div>
+                </div>
+                <div><label class="block font-bold uppercase mb-1">Kampus Diterima</label><input type="text" name="nama_kampus_diterima" id="ed_aka_kampus" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2"></div>
+                <div><label class="block font-bold uppercase mb-1">Program Studi</label><input type="text" name="program_studi_diterima" id="ed_aka_prodi" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block font-bold uppercase mb-1">Nilai Rapor</label><input type="number" step="0.01" name="nilai_rata_rapor" id="ed_aka_rapor" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2"></div>
+                    <div><label class="block font-bold uppercase mb-1">Skor UTBK</label><input type="number" step="0.01" name="skor_utbk" id="ed_aka_utbk" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2"></div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('modal-edit-akademik').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-gray-300 font-bold">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#166534] text-white font-bold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditDukcapilModal(id, nama, kec, kel, status, wilayah) {
+            document.getElementById('form-edit-dukcapil').action = `{{ url('/pegawai/data-eksternal/dukcapil') }}/${id}`;
+            document.getElementById('ed_duk_nama').value = nama;
+            document.getElementById('ed_duk_kec').value = kec;
+            document.getElementById('ed_duk_kel').value = kel;
+            document.getElementById('ed_duk_status').value = status;
+            document.getElementById('ed_duk_wilayah').value = wilayah;
+            document.getElementById('modal-edit-dukcapil').classList.remove('hidden');
+        }
+        function openEditAkademikModal(id, nama, jalur, kampus, prodi, rapor, utbk, status) {
+            document.getElementById('form-edit-akademik').action = `{{ url('/pegawai/data-eksternal/akademik') }}/${id}`;
+            document.getElementById('ed_aka_nama').value = nama;
+            document.getElementById('ed_aka_jalur').value = jalur;
+            document.getElementById('ed_aka_kampus').value = kampus;
+            document.getElementById('ed_aka_prodi').value = prodi;
+            document.getElementById('ed_aka_rapor').value = rapor ?? '';
+            document.getElementById('ed_aka_utbk').value = utbk ?? '';
+            document.getElementById('ed_aka_status').value = status;
+            document.getElementById('modal-edit-akademik').classList.remove('hidden');
+        }
+        function autoDetectImportTarget(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const name = file.name.toLowerCase();
+            const hint = document.getElementById('import-target-hint');
+            const dukRadio = document.querySelector('input[name="tipe_data"][value="dukcapil"]');
+            const akaRadio = document.querySelector('input[name="tipe_data"][value="akademik"]');
+            if (name.includes('akademik') || name.includes('kemdikbud')) {
+                if (akaRadio) akaRadio.checked = true;
+                if (hint) {
+                    hint.textContent = '✓ Target otomatis diarahkan ke Akademik Kemdikbud.';
+                    hint.classList.remove('hidden');
+                }
+            } else if (name.includes('dukcapil') || name.includes('kependudukan')) {
+                if (dukRadio) dukRadio.checked = true;
+                if (hint) {
+                    hint.textContent = '✓ Target otomatis diarahkan ke Disdukcapil Kota Batam.';
+                    hint.classList.remove('hidden');
+                }
+            } else if (hint) {
+                hint.classList.add('hidden');
+            }
+        }
+    </script>
 
 </body>
 </html>

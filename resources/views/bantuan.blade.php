@@ -170,18 +170,22 @@
             <div class="text-center max-w-2xl mx-auto mb-12">
                 <span class="text-xs font-bold text-[#166534] tracking-wider uppercase">Pertanyaan Sering Diajukan</span>
                 <h2 class="text-3xl font-bold text-gray-900 mt-1 mb-3">FAQ Seputar Bantuan Pendidikan</h2>
-                <p class="text-gray-600 text-sm">Temukan jawaban cepat atas pertanyaan-pertanyaan umum seputar program beasiswa Batam 2025.</p>
+                <p class="text-gray-600 text-sm">Temukan jawaban cepat atas pertanyaan umum seputar program beasiswa Pemko Batam (Perwako No. 5 &amp; 6 Tahun 2026).</p>
             </div>
 
             <div class="max-w-4xl mx-auto space-y-4" id="faq-accordion">
                 <!-- FAQ Item 1 -->
                 <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden transition-all">
                     <button type="button" class="faq-btn w-full px-6 py-5 text-left font-bold text-gray-900 flex justify-between items-center hover:bg-gray-50 focus:outline-none" onclick="toggleFaq(1)">
-                        <span class="text-base">1. Siapa saja yang berhak mendaftar beasiswa Pemerintah Kota Batam 2025?</span>
+                        <span class="text-base">1. Apa saja 3 program beasiswa pendidikan tinggi Pemko Batam 2026?</span>
                         <svg id="faq-icon-1" class="w-5 h-5 text-gray-500 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7 7"></path></svg>
                     </button>
                     <div id="faq-content-1" class="hidden px-6 pb-6 text-sm text-gray-600 leading-relaxed border-t border-gray-100 pt-4">
-                        Seluruh mahasiswa jenjang Diploma (D3/D4) dan Sarjana (S1) yang memiliki Nomor Induk Kependudukan (NIK) serta Kartu Keluarga (KK) Kota Batam dengan masa domisili minimal 3 tahun berturut-turut, sedang berkuliah aktif di Perguruan Tinggi Negeri (PTN) atau PTS terakreditasi, dan tidak sedang menerima bantuan beasiswa biaya hidup dari sumber APBN/APBD lainnya.
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li><strong>Beasiswa Berprestasi (Jalur SNBP):</strong> Bagi lulusan SMA/SMK/MA asal Batam yang lolos seleksi masuk PTN melalui jalur SNBP.</li>
+                            <li><strong>Beasiswa Tidak Mampu (Jalur SNBT):</strong> Bagi pelajar asal Batam dari keluarga kurang mampu (dengan SKTM/DTKS) yang lolos jalur SNBT.</li>
+                            <li><strong>Beasiswa Hinterland:</strong> Bagi putra-putri asal wilayah hinterland Batam (Belakang Padang, Bulang, Galang) melalui kerja sama kampus mitra seperti Polibatam, ITS, dan UMRAH.</li>
+                        </ul>
                     </div>
                 </div>
 
@@ -228,11 +232,11 @@
                         <svg id="faq-icon-4" class="w-5 h-5 text-gray-500 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7 7"></path></svg>
                     </button>
                     <div id="faq-content-4" class="hidden px-6 pb-6 text-sm text-gray-600 leading-relaxed border-t border-gray-100 pt-4">
-                        Besaran pagu dana bantuan pendidikan berdasarkan Peraturan Walikota Batam:
+                        Besaran pagu dana bantuan pendidikan menyesuaikan peraturan program yang aktif:
                         <ul class="list-disc pl-5 mt-2 space-y-1">
-                            <li><strong>Jalur SNBP:</strong> Rp 6.000.000 per semester.</li>
-                            <li><strong>Jalur SNBT (Tes Tertulis):</strong> Rp 7.000.000 per semester.</li>
-                            <li><strong>Jalur Afirmasi Hinterland & Pesisir:</strong> Rp 6.000.000 per semester.</li>
+                            @foreach(($programs ?? collect()) as $prog)
+                                <li><strong>{{ $prog->nama_program }}:</strong> {{ $prog->nominal_bantuan }}.</li>
+                            @endforeach
                         </ul>
                         Dana langsung dikirim ke rekening Bank Riau Kepri Syariah penerima tanpa potongan biaya perantara apapun.
                     </div>
@@ -274,30 +278,18 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Nomor WhatsApp Aktif</label>
-                            <input type="tel" id="ticket-wa" required placeholder="Contoh: 081234567890" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#166534] focus:border-[#166534] focus:bg-white outline-none transition-all">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Alamat Email Aktif</label>
-                            <input type="email" id="ticket-email" required placeholder="Contoh: mukti@example.com" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#166534] focus:border-[#166534] focus:bg-white outline-none transition-all">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div>
                             <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Kategori Kendala</label>
                             <select id="ticket-category" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#166534] focus:border-[#166534] focus:bg-white outline-none transition-all">
                                 <option value="Validasi NIK / SIAK">Kendala Validasi NIK / Domisili</option>
-                                <option value="Unggah Dokumen">Gagal Unggah Dokumen / Format Berkas</option>
-                                <option value="Sinkronisasi PDDIKTI">Data PDDIKTI Kampus Tidak Cocok</option>
+                                <option value="Unggah Dokumen / OCR">Kendala Unggah Dokumen / Scan OCR</option>
+                                <option value="Data Akademik">Data Kelulusan / Nilai Tidak Cocok</option>
                                 <option value="Status Verifikasi">Pertanyaan Progres Verifikasi Berkas</option>
-                                <option value="Rekening Bank">Kendala Rekening Bank Riau Kepri Syariah</option>
                                 <option value="Lainnya">Pertanyaan Umum Lainnya</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Nomor Registrasi (Opsional)</label>
-                            <input type="text" id="ticket-reg" placeholder="Contoh: BTM-EDU-2025-0819" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#166534] focus:border-[#166534] focus:bg-white outline-none transition-all">
+                            <input type="text" id="ticket-reg" placeholder="Contoh: BTM-SNBP-2026-0001" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#166534] focus:border-[#166534] focus:bg-white outline-none transition-all">
                         </div>
                     </div>
 
@@ -307,21 +299,17 @@
                     </div>
 
                     <div class="flex items-center justify-between pt-2">
-                        <p class="text-xs text-gray-500">Layanan ini gratis & diawasi langsung oleh Disdik Kota Batam.</p>
+                        <p class="text-xs text-gray-500">Pesan akan dibuka langsung di WhatsApp Hotline resmi Disdik Kota Batam.</p>
                         <button type="submit" class="bg-[#166534] hover:bg-green-800 text-white font-bold py-3 px-8 rounded-xl text-sm transition-all shadow-md hover:shadow-lg">
-                            Kirim Tiket Aduan
+                            Kirim via WhatsApp Resmi
                         </button>
                     </div>
                 </form>
 
-                <!-- Feedback Modal / Success Card (Initially Hidden) -->
                 <div id="ticket-success" class="hidden mt-8 p-6 bg-emerald-50 border border-emerald-200 rounded-2xl text-center">
-                    <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                    </div>
-                    <h3 class="text-lg font-bold text-emerald-900 mb-1">Tiket Aduan Berhasil Terkirim!</h3>
-                    <p class="text-sm text-emerald-800 mb-3">Nomor Tiket Anda: <span id="ticket-generated-id" class="font-mono font-bold bg-white px-2.5 py-1 rounded border border-emerald-300 text-emerald-900">TKT-BTM-8942</span></p>
-                    <p class="text-xs text-emerald-700 max-w-md mx-auto">Pemberitahuan balasan telah dijadwalkan ke email & WhatsApp Anda. Harap simpan nomor tiket ini untuk pengecekan berkala.</p>
+                    <h3 class="text-lg font-bold text-emerald-900 mb-1">Format Pesan Pengaduan Siap Dikirim</h3>
+                    <p class="text-xs text-emerald-700 max-w-md mx-auto">Jika WhatsApp belum terbuka otomatis, klik tombol di bawah untuk membuka chat resmi Disdik Kota Batam.</p>
+                    <a id="ticket-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block px-5 py-2.5 rounded-xl bg-[#166534] text-white text-xs font-bold">Buka WhatsApp Disdik Batam</a>
                 </div>
             </div>
         </div>
@@ -347,12 +335,18 @@
 
         function handleTicketSubmit(event) {
             event.preventDefault();
-            const randomCode = Math.floor(1000 + Math.random() * 9000);
-            const ticketId = `TKT-BTM-${randomCode}`;
-            document.getElementById('ticket-generated-id').innerText = ticketId;
+            const nama = document.getElementById('ticket-name').value.trim();
+            const nik = document.getElementById('ticket-nik').value.trim();
+            const cat = document.getElementById('ticket-category').value;
+            const reg = document.getElementById('ticket-reg').value.trim() || '-';
+            const msg = document.getElementById('ticket-message').value.trim();
+
+            const text = `Halo Helpdesk Beasiswa Pemko Batam,%0ANama: ${encodeURIComponent(nama)}%0ANIK: ${encodeURIComponent(nik)}%0ANo.Reg: ${encodeURIComponent(reg)}%0AKategori: ${encodeURIComponent(cat)}%0APesan: ${encodeURIComponent(msg)}`;
+            const waUrl = `https://wa.me/6281177000025?text=${text}`;
+
+            document.getElementById('ticket-wa-link').href = waUrl;
             document.getElementById('ticket-success').classList.remove('hidden');
-            document.getElementById('help-ticket-form').reset();
-            document.getElementById('ticket-success').scrollIntoView({ behavior: 'smooth' });
+            window.open(waUrl, '_blank', 'noopener');
         }
     </script>
 </body>

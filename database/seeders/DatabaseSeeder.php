@@ -58,7 +58,10 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 5. Pangkalan Data Eksternal (Disdukcapil & Kemdikbud)
+        // 5. Program Beasiswa Pemko Batam (3 Jalur Resmi 2026)
+        $this->call(BeasiswaProgramSeeder::class);
+
+        // 6. Pangkalan Data Eksternal (Disdukcapil & Kemdikbud)
         $this->call(DataEksternalSeeder::class);
     }
 }

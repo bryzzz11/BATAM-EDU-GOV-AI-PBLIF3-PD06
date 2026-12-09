@@ -10,7 +10,8 @@ class EnsureUserHasRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if (! $request->user() || ! in_array($request->user()->role, $roles, true)) {
+        $user = $request->user();
+        if (!$user || $user->is_active === false || !in_array($user->role, $roles, true)) {
             abort(403);
         }
 

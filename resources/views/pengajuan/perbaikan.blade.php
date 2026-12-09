@@ -61,6 +61,7 @@
 
         <form action="{{ route('pengajuan.perbaikan.update', $pengajuan->id) }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
+            <input type="hidden" name="ocr_data" id="perbaikan_ocr_data" value="">
 
             <!-- 1. Biodata -->
             <div class="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 space-y-5 shadow-sm">
@@ -158,8 +159,8 @@
                             <input type="number" name="semester" min="1" max="14" value="{{ old('semester', $pengajuan->semester) }}" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                         </div>
                         <div>
-                            <label class="block font-bold text-gray-700 uppercase mb-1">Nilai Rata-rata / IPK</label>
-                            <input type="number" step="0.01" min="0" max="100.00" name="ipk_nilai" value="{{ old('ipk_nilai', $pengajuan->ipk_nilai) }}" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                            <label class="block font-bold text-gray-700 uppercase mb-1">Nilai Rapor / IPK / Skor UTBK</label>
+                            <input type="number" step="0.01" min="0" max="999.99" name="ipk_nilai" value="{{ old('ipk_nilai', $pengajuan->ipk_nilai) }}" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                         </div>
                     </div>
                 </div>
@@ -175,11 +176,15 @@
                 <div class="space-y-4">
                     <!-- KTP -->
                     <div class="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-                        <label class="block text-xs font-bold text-gray-800">Unggah Ulang e-KTP Kota Batam</label>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="block text-xs font-bold text-gray-800">Unggah Ulang e-KTP Kota Batam</label>
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">OCR Tesseract Aktif</span>
+                        </div>
                         @if($pengajuan->file_ktp)
                             <p class="text-[11px] text-gray-500">File saat ini: <a href="{{ route('file.serve', ['path' => $pengajuan->file_ktp]) }}" target="_blank" class="text-emerald-700 font-bold underline">Lihat KTP Lama</a></p>
                         @endif
-                        <input type="file" name="file_ktp" accept=".pdf,.jpg,.jpeg,.png" class="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-gray-800 file:text-white hover:file:bg-black cursor-pointer">
+                        <input type="file" name="file_ktp" id="perbaikan_file_ktp" accept=".pdf,.jpg,.jpeg,.png" onchange="scanPerbaikanKtp(this)" class="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-gray-800 file:text-white hover:file:bg-black cursor-pointer">
+                        <p id="perbaikan_ktp_ocr_status" class="hidden text-[11px] font-semibold text-emerald-700"></p>
                     </div>
 
                     @php
@@ -229,5 +234,35 @@
         <p>&copy; 2026 Pemerintah Kota Batam &bull; BATAM EDU-GOV AI</p>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script>
+        async function scanPerbaikanKtp(input) {
+            const statusEl = document.getElementById('perbaikan_ktp_ocr_status');
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            if (!file.type.startsWith('image/') || typeof Tesseract === 'undefined') return;
+
+            statusEl.classList.remove('hidden');
+            statusEl.textContent = 'AI OCR sedang membaca ulang e-KTP Anda...';
+            try {
+                const worker = await Tesseract.createWorker(['ind', 'eng']);
+                const ret = await worker.recognize(file);
+                await worker.terminate();
+                const raw = ret.data.text || '';
+                document.getElementById('perbaikan_ocr_data').value = JSON.stringify({
+                    reupload_ktp_raw: raw.substring(0, 500),
+                    processed_at: new Date().toISOString()
+                });
+                const nikMatch = raw.match(/\b(2171\d{8,12}|\d{16})\b/);
+                if (nikMatch) {
+                    const nikInput = document.querySelector('input[name="nik"]');
+                    if (nikInput) nikInput.value = nikMatch[1];
+                }
+                statusEl.textContent = '✓ Scan OCR e-KTP berhasil dibaca dan siap diaudit ulang.';
+            } catch (e) {
+                statusEl.textContent = 'Scan lokal dilewati; OCR server akan memproses file saat dikirim.';
+            }
+        }
+    </script>
 </body>
 </html>

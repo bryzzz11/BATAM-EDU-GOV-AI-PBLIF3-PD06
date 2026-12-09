@@ -221,10 +221,10 @@
                         </p>
                     </div>
 
-                    <!-- Status Pill (Matches Wireframe: STATUS: AKTIF) -->
+                    <!-- Status Pill -->
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shadow-sm self-start sm:self-auto">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span>STATUS: PERIODE AKTIF 2025</span>
+                        <span>STATUS: PERIODE AKTIF 2026</span>
                     </div>
                 </div>
 
@@ -303,20 +303,25 @@
                     </div>
 
                     <!-- Card [02]: KUOTA -->
+                    @php
+                        $totalKuota = isset($programs) ? $programs->sum('kuota') : 1250;
+                        $sisaKuota = isset($programs) ? $programs->sum(fn($p) => $p->sisaSlot()) : $totalKuota;
+                        $latestClose = isset($programs) ? $programs->max('tanggal_tutup') : null;
+                    @endphp
                     <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover shadow-sm relative overflow-hidden flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
-                                <span>Alokasi Kuota</span>
+                                <span>Sisa Slot Kuota</span>
                                 <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-[11px] font-mono">[02]</span>
                             </div>
                             <div class="flex items-baseline gap-2 mb-2">
-                                <h3 class="text-2xl font-extrabold text-[#166534]">1.250</h3>
-                                <span class="text-sm font-semibold text-gray-500">Mahasiswa</span>
+                                <h3 class="text-2xl font-extrabold text-[#166534]">{{ number_format($sisaKuota) }}</h3>
+                                <span class="text-sm font-semibold text-gray-500">/ {{ number_format($totalKuota) }} Slot</span>
                             </div>
                         </div>
                         <div class="mt-4 pt-4 border-t border-gray-100">
                             <p class="text-xs text-gray-500 leading-relaxed">
-                                Total pagu beasiswa APBD Disdik Batam jenjang D4 & S1 tahun anggaran 2025.
+                                Total kuota resmi 3 program beasiswa Pemko Batam (Perwako No. 5 &amp; 6 Tahun 2026).
                             </p>
                         </div>
                     </div>
@@ -325,17 +330,17 @@
                     <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover shadow-sm relative overflow-hidden flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
-                                <span>Jadwal Akhir Submit</span>
+                                <span>Jadwal Tutup Submit</span>
                                 <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-[11px] font-mono">[03]</span>
                             </div>
                             <div class="flex items-center gap-2.5 mb-2">
-                                <h3 class="text-2xl font-extrabold text-gray-900">30 April 2025</h3>
+                                <h3 class="text-2xl font-extrabold text-gray-900">{{ $latestClose ? \Carbon\Carbon::parse($latestClose)->translatedFormat('d M Y') : '31 Des 2026' }}</h3>
                             </div>
                         </div>
                         <div class="mt-4 pt-4 border-t border-gray-100">
                             <div class="flex items-center justify-between text-xs">
-                                <span class="text-gray-500">Batas akhir unggah & validasi</span>
-                                <span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md font-semibold text-[11px]">Sisa 20 Hari</span>
+                                <span class="text-gray-500">Batas akhir unggah berkas</span>
+                                <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-semibold text-[11px]">Terbuka</span>
                             </div>
                         </div>
                     </div>
@@ -356,12 +361,22 @@
                                     </span>
                                     <span class="text-xs font-mono font-bold text-gray-500">{{ $latestPengajuan->nomor_registrasi }}</span>
                                 </div>
-                                <h2 class="text-xl font-bold text-gray-900">Pengajuan Beasiswa: Jalur {{ $latestPengajuan->jalur }}</h2>
+                                <h2 class="text-xl font-bold text-gray-900">{{ $latestPengajuan->programLabel() }}</h2>
                                 <p class="text-xs text-gray-500 mt-0.5">Dikirim pada {{ $latestPengajuan->created_at->format('d M Y, H:i') }} WIB</p>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto">
-                                <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
-                                Menunggu Verifikasi & Validasi
+                            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border self-start sm:self-auto
+                                @if($latestPengajuan->status === 'disetujui') bg-green-50 text-green-800 border-green-200
+                                @elseif($latestPengajuan->status === 'ditolak') bg-red-50 text-red-800 border-red-200
+                                @elseif($latestPengajuan->status === 'menunggu_keputusan') bg-purple-50 text-purple-800 border-purple-200
+                                @elseif($latestPengajuan->status === 'perlu_perbaikan') bg-amber-50 text-amber-800 border-amber-200
+                                @else bg-blue-50 text-blue-800 border-blue-200 @endif">
+                                <span class="w-2 h-2 rounded-full
+                                    @if($latestPengajuan->status === 'disetujui') bg-green-500
+                                    @elseif($latestPengajuan->status === 'ditolak') bg-red-500
+                                    @elseif($latestPengajuan->status === 'menunggu_keputusan') bg-purple-500 animate-pulse
+                                    @elseif($latestPengajuan->status === 'perlu_perbaikan') bg-amber-500 animate-pulse
+                                    @else bg-blue-500 animate-pulse @endif"></span>
+                                {{ $latestPengajuan->statusLabel() }}
                             </span>
                         </div>
 
@@ -542,8 +557,13 @@
                     <div class="flex justify-between items-center">
                         <span class="text-gray-500 font-medium">Status Berkas:</span>
                         @if(isset($latestPengajuan) && $latestPengajuan)
-                            <span class="font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full text-[11px]">
-                                Menunggu Verifikasi
+                            <span class="font-bold px-2.5 py-1 rounded-full text-[11px]
+                                @if($latestPengajuan->status === 'disetujui') text-green-800 bg-green-100
+                                @elseif($latestPengajuan->status === 'ditolak') text-red-800 bg-red-100
+                                @elseif($latestPengajuan->status === 'menunggu_keputusan') text-purple-800 bg-purple-100
+                                @elseif($latestPengajuan->status === 'perlu_perbaikan') text-amber-800 bg-amber-100
+                                @else text-blue-800 bg-blue-100 @endif">
+                                {{ $latestPengajuan->statusLabel() }}
                             </span>
                         @else
                             <span class="font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full text-[11px]">
@@ -561,24 +581,36 @@
                         </div>
                         <div class="space-y-2 text-gray-600">
                             <div class="flex items-center justify-between">
-                                <span>Jalur Pengajuan:</span>
-                                <span class="font-bold text-gray-900">Jalur {{ $latestPengajuan->jalur }}</span>
+                                <span>Program Bantuan:</span>
+                                <span class="font-bold text-gray-900">{{ $latestPengajuan->programLabel() }}</span>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span>1. Validasi Kependudukan NIK Batam</span>
-                                <span class="text-green-700 font-bold">✓ Terpenuhi</span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span>2. Formulir & Biodata Lengkap</span>
+                                <span>1. Formulir &amp; Berkas Terunggah:</span>
                                 <span class="text-green-700 font-bold">✓ Lengkap</span>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span>3. Dokumen Persyaratan Digital</span>
-                                <span class="text-green-700 font-bold">✓ Terunggah</span>
+                                <span>2. Pemeriksaan Verifikator &amp; xAI:</span>
+                                @if(in_array($latestPengajuan->status, ['menunggu_keputusan', 'disetujui'], true))
+                                    <span class="text-green-700 font-bold">✓ Lolos Verifikasi</span>
+                                @elseif($latestPengajuan->status === 'perlu_perbaikan')
+                                    <span class="text-amber-700 font-bold">Perlu Revisi</span>
+                                @elseif($latestPengajuan->status === 'ditolak' && !$latestPengajuan->decided_by)
+                                    <span class="text-red-700 font-bold">Ditolak Verifikator</span>
+                                @else
+                                    <span class="text-blue-700 font-semibold animate-pulse">Sedang Diproses</span>
+                                @endif
                             </div>
                             <div class="flex items-center justify-between">
-                                <span>4. Verifikasi & Validasi Disdik</span>
-                                <span class="text-amber-600 font-semibold animate-pulse">Sedang Proses</span>
+                                <span>3. Keputusan Final Pimpinan:</span>
+                                @if($latestPengajuan->status === 'disetujui')
+                                    <span class="text-green-700 font-extrabold">✓ ACC / Diterima</span>
+                                @elseif($latestPengajuan->status === 'ditolak')
+                                    <span class="text-red-700 font-extrabold">✕ Ditolak</span>
+                                @elseif($latestPengajuan->status === 'menunggu_keputusan')
+                                    <span class="text-purple-700 font-semibold animate-pulse">Menunggu Pimpinan</span>
+                                @else
+                                    <span class="text-gray-400">Menunggu Tahap 2</span>
+                                @endif
                             </div>
                         </div>
                     </div>

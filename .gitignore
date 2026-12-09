@@ -25,5 +25,8 @@ Thumbs.db
 /public/uploads/*
 !/public/uploads/.gitkeep
 /ai/model_cache/
+__pycache__/
+*.pyc
 /storage/app/temp_imports/
 /storage/app/pengajuan/
+/dummy_test_kit/

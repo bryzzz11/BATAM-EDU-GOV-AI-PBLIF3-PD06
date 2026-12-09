@@ -474,7 +474,7 @@
                                             </button>
                                             <input type="file" id="ocr_rapor_quick_input" accept="image/png, image/jpeg, image/jpg" class="hidden" onchange="handleQuickAcademicOcr(this)">
                                         </div>
-                                        <input type="number" step="0.01" min="0" max="100.00" name="ipk_nilai" id="input_ipk_nilai" value="{{ old('ipk_nilai') }}" placeholder="Contoh: 88.50 atau 3.65" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#166534] focus:border-[#166534] focus:bg-white outline-none transition-all">
+                                        <input type="number" step="0.01" min="0" max="999.99" name="ipk_nilai" id="input_ipk_nilai" value="{{ old('ipk_nilai') }}" placeholder="Contoh: 88.50 atau 625.50" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#166534] focus:border-[#166534] focus:bg-white outline-none transition-all">
                                         <div id="quick_academic_ocr_status" class="hidden mt-2 text-xs"></div>
                                     </div>
                                 </div>
@@ -1302,7 +1302,16 @@
             const labeledMatch = text.match(/(?:Nilai\s*Rata[\s\-]*rata|Rata[\s\-]*rata\s*Nilai|Rata[\s\-]*rata|Rata2|Rerata|Indeks\s*Prestasi\s*Kumulatif|Indeks\s*Prestasi|IPK|Skor\s*UTBK|Nilai\s*Akhir|Nilai\s*Ujian|Skor\s*Total|Nilai\s*Total)\s*[:=\.\-]?\s*([0-9]{1,3}(?:[\.,][0-9]{1,2})?)/i);
             if (labeledMatch && labeledMatch[1]) {
                 let score = parseFloat(labeledMatch[1].replace(',', '.'));
-                if (!isNaN(score) && score > 0 && score <= 100) {
+                if (!isNaN(score) && score > 0 && score <= 999.99) {
+                    return score.toFixed(2);
+                }
+            }
+
+            // 2. Cek pola skor UTBK-SNBT (350.00 - 900.00)
+            const utbkMatch = text.match(/\b([3-8][0-9]{2}(?:[\.,][0-9]{1,2})?)\b/);
+            if (utbkMatch && utbkMatch[1]) {
+                let score = parseFloat(utbkMatch[1].replace(',', '.'));
+                if (!isNaN(score) && score >= 350 && score <= 900) {
                     return score.toFixed(2);
                 }
             }

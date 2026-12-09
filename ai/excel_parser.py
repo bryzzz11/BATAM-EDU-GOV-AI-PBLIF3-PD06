@@ -121,6 +121,18 @@ def parse_excel_or_csv(file_path, target_type='dukcapil'):
                 col_mapping[field] = col_idx
                 break
 
+    # Validasi kesesuaian berkas terhadap pangkalan data target
+    if target_type == 'dukcapil':
+        if 'tanggal_lahir' not in col_mapping or 'kecamatan' not in col_mapping:
+            if any(h in raw_headers for h in ['asal_sekolah', 'nama_kampus_diterima', 'nisn', 'jalur_seleksi']):
+                raise ValueError("Berkas ini berisi kolom Akademik Kemdikbud, sedangkan target yang dipilih adalah Disdukcapil Kota Batam. Silakan ubah pilihan target ke Akademik Kemdikbud.")
+            raise ValueError("Kolom wajib Disdukcapil (nik, nama_lengkap, tanggal_lahir, kecamatan) tidak ditemukan pada baris header berkas.")
+    else:
+        if 'asal_sekolah' not in col_mapping and 'nama_kampus_diterima' not in col_mapping:
+            if any(h in raw_headers for h in ['tanggal_lahir', 'kategori_wilayah', 'status_kependudukan']):
+                raise ValueError("Berkas ini berisi kolom Disdukcapil Batam, sedangkan target yang dipilih adalah Akademik Kemdikbud. Silakan ubah pilihan target ke Disdukcapil Kota Batam.")
+            raise ValueError("Kolom wajib Akademik (nik, nama_lengkap, asal_sekolah/nama_kampus_diterima) tidak ditemukan pada baris header berkas.")
+
     for row in data_rows:
         record = {}
         for field in aliases.keys():
@@ -137,54 +149,64 @@ def parse_excel_or_csv(file_path, target_type='dukcapil'):
         record['nik'] = nik_clean
 
         if target_type == 'dukcapil':
-            record['tanggal_lahir'] = parse_date(record.get('tanggal_lahir'))
+            parsed_dob = parse_date(record.get('tanggal_lahir'))
+            if not parsed_dob:
+                continue
+            record['tanggal_lahir'] = parsed_dob
             # Format jenis kelamin
             jk_str = str(record.get('jenis_kelamin', '')).strip().lower()
             if 'perempuan' in jk_str or 'wanita' in jk_str or jk_str == 'p':
                 record['jenis_kelamin'] = 'Perempuan'
             else:
                 record['jenis_kelamin'] = 'Laki-laki'
-            
+
             # Status kependudukan
             status_k = str(record.get('status_kependudukan', 'AKTIF')).strip().upper()
             record['status_kependudukan'] = status_k if status_k else 'AKTIF'
 
-            # Kategori wilayah
+            # Kategori wilayah (pertahankan LUAR_BATAM, HINTERLAND, MAINLAND)
             kat = str(record.get('kategori_wilayah', '')).strip().upper()
             kec = str(record.get('kecamatan', '')).strip().lower()
-            if 'hinterland' in kat or any(h in kec for h in ['belakang padang', 'galang', 'bulang']):
+            if 'LUAR' in kat:
+                record['kategori_wilayah'] = 'LUAR_BATAM'
+            elif 'HINTERLAND' in kat or any(h in kec for h in ['belakang padang', 'galang', 'bulang']):
                 record['kategori_wilayah'] = 'HINTERLAND'
             else:
-                record['kategori_wilayah'] = 'MAINLAND' if kat != 'HINTERLAND' else 'HINTERLAND'
+                record['kategori_wilayah'] = 'MAINLAND'
 
         else: # akademik
             # Nilai rapor
             try:
-                raw_val = str(record.get('nilai_rata_rapor', '0')).replace(',', '.')
-                record['nilai_rata_rapor'] = float(raw_val) if raw_val else None
+                raw_val = str(record.get('nilai_rata_rapor', '')).strip().replace(',', '.')
+                record['nilai_rata_rapor'] = float(raw_val) if raw_val and raw_val.lower() != 'null' else None
             except:
                 record['nilai_rata_rapor'] = None
 
             # Skor UTBK
             try:
-                raw_utbk = str(record.get('skor_utbk', '0')).replace(',', '.')
-                record['skor_utbk'] = float(raw_utbk) if raw_utbk else None
+                raw_utbk = str(record.get('skor_utbk', '')).strip().replace(',', '.')
+                record['skor_utbk'] = float(raw_utbk) if raw_utbk and raw_utbk.lower() != 'null' else None
             except:
                 record['skor_utbk'] = None
 
             # Tahun lulus
             try:
-                record['tahun_lulus'] = int(record.get('tahun_lulus', 2025))
+                record['tahun_lulus'] = int(record.get('tahun_lulus', 2026))
             except:
-                record['tahun_lulus'] = 2025
+                record['tahun_lulus'] = 2026
 
             # Jalur
             j = str(record.get('jalur_seleksi', 'SNBP')).strip().upper()
             record['jalur_seleksi'] = j if j in ['SNBP', 'SNBT', 'HINTERLAND'] else 'SNBP'
 
-            # Status kelulusan
+            # Status kelulusan (cek kata negatif dulu sebelum LOLOS!)
             st = str(record.get('status_kelulusan', 'DITERIMA')).strip().upper()
-            record['status_kelulusan'] = 'DITERIMA' if 'DITERIMA' in st or 'LOLOS' in st else 'TIDAK_LOLOS'
+            if any(neg in st for neg in ['TIDAK', 'GAGAL', 'TOLAK']):
+                record['status_kelulusan'] = 'TIDAK_LOLOS'
+            elif 'DITERIMA' in st or 'LOLOS' in st:
+                record['status_kelulusan'] = 'DITERIMA'
+            else:
+                record['status_kelulusan'] = 'TIDAK_LOLOS'
 
         parsed_records.append(record)
 

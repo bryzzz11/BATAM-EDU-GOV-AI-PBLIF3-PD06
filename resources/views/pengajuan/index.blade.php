@@ -182,13 +182,13 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-gray-200/80">
                     <div>
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 border border-green-200 text-xs font-bold text-green-800 mb-2">
-                            TAHUN ANGGARAN 2025
+                            PERWAKO BATAM NO. 5 & 6 TAHUN 2026
                         </div>
                         <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-                            Pilih Jalur Pengajuan Beasiswa
+                            Pilih Program Bantuan Pendidikan Tinggi
                         </h1>
                         <p class="text-sm text-gray-600 mt-1 max-w-3xl">
-                            Tentukan jalur bantuan pendidikan Pemerintah Kota Batam yang sesuai dengan status kelulusan, domisili, atau prestasi akademik Anda. Setelah memilih, Anda akan diarahkan untuk mengisi biodata dan mengunggah dokumen persyaratan.
+                            Tentukan jenis bantuan pendidikan Pemerintah Kota Batam yang sesuai dengan jalur kelulusan dan persyaratan Anda. Sistem akan menyesuaikan dokumen persyaratan serta analisis OCR &amp; xAI secara otomatis.
                         </p>
                     </div>
 
@@ -199,190 +199,95 @@
                 </div>
 
                 <!-- ========================================================== -->
-                <!-- 3 JALUR CARDS GRID                                         -->
+                <!-- 3 PROGRAM BANTUAN CARDS GRID (DINAMIS DARI DATABASE)       -->
                 <!-- ========================================================== -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
+                    @foreach($programs as $program)
+                        @php
+                            $sisaSlot = $program->sisaSlot();
+                            $isOpen = $program->isOpen();
+                            $kodeLower = strtolower($program->kode);
+                            $docsGroup = $program->getDocumentSchemaGroups();
+                            $docCount = count($docsGroup['biodata']) + count($docsGroup['berkas']) + 1; // +1 KTP OCR
 
-                    <!-- JALUR 1: JALUR SNBP -->
-                    <div class="bg-white rounded-2xl border-2 border-transparent hover:border-green-300 p-6 card-hover shadow-sm flex flex-col justify-between space-y-6 relative">
-                        <div class="space-y-5">
-                            <!-- Card Header -->
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-extrabold text-[#166534] bg-green-50 px-2.5 py-1 rounded-md border border-green-200">
-                                    SNBP-01
-                                </span>
-                                <span class="text-xs font-semibold text-gray-500">Prestasi Akademik</span>
-                            </div>
+                            $hoverBorder = match($program->warna) {
+                                'blue' => 'hover:border-blue-300',
+                                'amber' => 'hover:border-amber-300',
+                                default => 'hover:border-green-300',
+                            };
+                            $badgeStyle = match($program->warna) {
+                                'blue' => 'text-blue-800 bg-blue-50 border-blue-200',
+                                'amber' => 'text-amber-800 bg-amber-50 border-amber-200',
+                                default => 'text-[#166534] bg-green-50 border-green-200',
+                            };
+                            $boxBg = match($program->warna) {
+                                'blue' => 'from-blue-50 to-indigo-50/40 border-blue-100',
+                                'amber' => 'from-amber-50 to-orange-50/40 border-amber-100',
+                                default => 'from-green-50 to-emerald-50/40 border-green-100',
+                            };
+                            $btnBg = $program->warna === 'blue' ? 'bg-gray-900 hover:bg-black' : 'bg-[#166534] hover:bg-green-800';
+                        @endphp
 
-                            <!-- Icon & Title Illustration Box -->
-                            <div class="bg-gradient-to-br from-green-50 to-emerald-50/40 rounded-2xl p-5 border border-green-100 flex flex-col items-center text-center">
-                                <div class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#166534] mb-3 border border-green-100">
-                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/>
-                                    </svg>
+                        <div class="bg-white rounded-2xl border-2 border-transparent {{ $hoverBorder }} p-6 card-hover shadow-sm flex flex-col justify-between space-y-6 relative">
+                            <div class="space-y-5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-extrabold {{ $badgeStyle }} px-2.5 py-1 rounded-md border">
+                                        {{ $program->kode_referensi ?? $program->kode }}
+                                    </span>
+                                    <span class="text-xs font-semibold {{ $isOpen ? 'text-emerald-700' : 'text-red-600' }}">
+                                        {{ $isOpen ? "Sisa {$sisaSlot} / {$program->kuota} Slot" : $program->statusPendaftaranLabel() }}
+                                    </span>
                                 </div>
-                                <h3 class="text-xl font-bold text-gray-900">Jalur SNBP</h3>
-                                <p class="text-xs text-gray-500 mt-1">Seleksi Nasional Berdasarkan Prestasi</p>
-                                <div class="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-white text-xs font-bold text-[#166534] border border-green-200 shadow-xs">
-                                    Rp 6.000.000 / semester
+
+                                <div class="bg-gradient-to-br {{ $boxBg }} rounded-2xl p-5 border flex flex-col items-center text-center">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-gray-500 mb-1">{{ $program->kategori_badge }}</span>
+                                    <h3 class="text-lg font-extrabold text-gray-900 leading-snug">{{ $program->nama_program }}</h3>
+                                    <p class="text-xs text-gray-600 mt-1">{{ $program->subjudul }}</p>
+                                    <div class="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-white text-xs font-bold text-gray-900 border border-gray-200 shadow-xs">
+                                        {{ $program->nominal_bantuan }}
+                                    </div>
                                 </div>
-                            </div>
 
-                            <!-- Requirements List -->
-                            <div class="space-y-2.5 pt-1">
-                                <p class="text-xs font-bold text-gray-700 uppercase tracking-wider">Persyaratan Utama:</p>
-                                <ul class="text-xs text-gray-600 space-y-2">
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-green-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Mahasiswa baru yang lolos seleksi SNBP di PTN</span>
-                                    </li>
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-green-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Memiliki e-KTP dan KK Kota Batam resmi</span>
-                                    </li>
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-green-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>IPK minimal 3.25 atau Rapor SMA terverifikasi</span>
-                                    </li>
-                                </ul>
-                            </div>
+                                <p class="text-xs text-gray-600 leading-relaxed">{{ $program->deskripsi }}</p>
 
-                            <!-- Dokumen Diperlukan Box -->
-                            <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 text-xs">
-                                <span class="font-bold text-gray-700 block mb-1">Dokumen Wajib:</span>
-                                <span class="text-gray-500">Scan e-KTP Batam + Scan Rapor SMA / Transkrip</span>
-                            </div>
-                        </div>
-
-                        <!-- Action Button -->
-                        <div class="pt-4 border-t border-gray-100">
-                            <a href="{{ route('pengajuan.form', 'snbp') }}" class="w-full py-3.5 px-4 bg-[#166534] hover:bg-green-800 text-white rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2">
-                                <span>Ajukan Jalur SNBP</span>
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- JALUR 2: JALUR SNBT -->
-                    <div class="bg-white rounded-2xl border-2 border-transparent hover:border-blue-300 p-6 card-hover shadow-sm flex flex-col justify-between space-y-6 relative">
-                        <div class="space-y-5">
-                            <!-- Card Header -->
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-extrabold text-blue-800 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
-                                    SNBT-02
-                                </span>
-                                <span class="text-xs font-semibold text-gray-500">Tes Skolastik</span>
-                            </div>
-
-                            <!-- Icon & Title Illustration Box -->
-                            <div class="bg-gradient-to-br from-blue-50 to-indigo-50/40 rounded-2xl p-5 border border-blue-100 flex flex-col items-center text-center">
-                                <div class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-blue-700 mb-3 border border-blue-100">
-                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                    </svg>
+                                <div class="space-y-2 pt-1">
+                                    <p class="text-xs font-bold text-gray-700 uppercase tracking-wider">Persyaratan Utama:</p>
+                                    <ul class="text-xs text-gray-600 space-y-2">
+                                        @foreach(($program->persyaratan ?? []) as $syarat)
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-4 h-4 text-green-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                                <span>{{ $syarat }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
                                 </div>
-                                <h3 class="text-xl font-bold text-gray-900">Jalur SNBT</h3>
-                                <p class="text-xs text-gray-500 mt-1">Seleksi Nasional Berdasarkan Tes UTBK</p>
-                                <div class="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-white text-xs font-bold text-blue-700 border border-blue-200 shadow-xs">
-                                    Rp 7.000.000 / semester
+
+                                <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 text-xs space-y-1">
+                                    <div class="flex justify-between">
+                                        <span class="font-bold text-gray-700">Kelengkapan Berkas:</span>
+                                        <span class="font-semibold text-gray-600">{{ $docCount }} Dokumen (OCR Aktif)</span>
+                                    </div>
+                                    <div class="flex justify-between text-[11px] text-gray-500">
+                                        <span>Periode Pengajuan:</span>
+                                        <span>{{ $program->tanggal_buka?->format('d M Y') ?? '-' }} s/d {{ $program->tanggal_tutup?->format('d M Y') ?? '-' }}</span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Requirements List -->
-                            <div class="space-y-2.5 pt-1">
-                                <p class="text-xs font-bold text-gray-700 uppercase tracking-wider">Persyaratan Utama:</p>
-                                <ul class="text-xs text-gray-600 space-y-2">
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Lolos seleksi UTBK-SNBT di PTN terakreditasi</span>
-                                    </li>
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Mahasiswa aktif semester 1 sampai dengan 4</span>
-                                    </li>
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Melampirkan sertifikat skor UTBK resmi</span>
-                                    </li>
-                                </ul>
-                            </div>
-
-                            <!-- Dokumen Diperlukan Box -->
-                            <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 text-xs">
-                                <span class="font-bold text-gray-700 block mb-1">Dokumen Wajib:</span>
-                                <span class="text-gray-500">Scan e-KTP Batam + Sertifikat Nilai UTBK</span>
+                            <div class="pt-4 border-t border-gray-100">
+                                @if($isOpen)
+                                    <a href="{{ route('pengajuan.form', $kodeLower) }}" class="w-full py-3.5 px-4 {{ $btnBg }} text-white rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2">
+                                        <span>Ajukan {{ $program->kode }}</span>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                    </a>
+                                @else
+                                    <button type="button" disabled class="w-full py-3.5 px-4 bg-gray-200 text-gray-500 rounded-xl text-sm font-bold cursor-not-allowed">
+                                        {{ $program->statusPendaftaranLabel() }}
+                                    </button>
+                                @endif
                             </div>
                         </div>
-
-                        <!-- Action Button -->
-                        <div class="pt-4 border-t border-gray-100">
-                            <a href="{{ route('pengajuan.form', 'snbt') }}" class="w-full py-3.5 px-4 bg-gray-900 hover:bg-black text-white rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2">
-                                <span>Ajukan Jalur SNBT</span>
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- JALUR 3: JALUR HINTERLAND -->
-                    <div class="bg-white rounded-2xl border-2 border-transparent hover:border-amber-300 p-6 card-hover shadow-sm flex flex-col justify-between space-y-6 relative">
-                        <div class="space-y-5">
-                            <!-- Card Header -->
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-extrabold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
-                                    HTL-03
-                                </span>
-                                <span class="text-xs font-semibold text-gray-500">Afirmasi Wilayah</span>
-                            </div>
-
-                            <!-- Icon & Title Illustration Box -->
-                            <div class="bg-gradient-to-br from-amber-50 to-orange-50/40 rounded-2xl p-5 border border-amber-100 flex flex-col items-center text-center">
-                                <div class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-amber-700 mb-3 border border-amber-100">
-                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                </div>
-                                <h3 class="text-xl font-bold text-gray-900">Jalur Hinterland</h3>
-                                <p class="text-xs text-gray-500 mt-1">Afirmasi Kepulauan & Pesisir Batam</p>
-                                <div class="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-white text-xs font-bold text-amber-800 border border-amber-200 shadow-xs">
-                                    Rp 6.000.000 / semester
-                                </div>
-                            </div>
-
-                            <!-- Requirements List -->
-                            <div class="space-y-2.5 pt-1">
-                                <p class="text-xs font-bold text-gray-700 uppercase tracking-wider">Persyaratan Utama:</p>
-                                <ul class="text-xs text-gray-600 space-y-2">
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Putra/putri pulau (Belakang Padang, Galang, Bulang)</span>
-                                    </li>
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Surat rekomendasi camat / lurah setempat</span>
-                                    </li>
-                                    <li class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        <span>KTP & KK domisili kepulauan minimal 3 tahun</span>
-                                    </li>
-                                </ul>
-                            </div>
-
-                            <!-- Dokumen Diperlukan Box -->
-                            <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 text-xs">
-                                <span class="font-bold text-gray-700 block mb-1">Dokumen Wajib:</span>
-                                <span class="text-gray-500">Scan e-KTP Domisili Hinterland</span>
-                            </div>
-                        </div>
-
-                        <!-- Action Button -->
-                        <div class="pt-4 border-t border-gray-100">
-                            <a href="{{ route('pengajuan.form', 'hinterland') }}" class="w-full py-3.5 px-4 bg-[#166534] hover:bg-green-800 text-white rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2">
-                                <span>Ajukan Jalur Hinterland</span>
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                            </a>
-                        </div>
-                    </div>
-
+                    @endforeach
                 </div>
 
             </main>
