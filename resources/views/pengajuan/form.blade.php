@@ -961,6 +961,82 @@
             }
         }
 
+        // Preprocessing gambar e-KTP di HTML5 Canvas (Blue channel + 2x upscale + background normalization)
+        function loadImageFromFile(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+                img.src = url;
+            });
+        }
+
+        function buildNormalizedKtpCanvas(img, cropRatio, scale, cutoff) {
+            const cw = Math.max(1, Math.floor(img.naturalWidth * (cropRatio.x2 - cropRatio.x1)));
+            const ch = Math.max(1, Math.floor(img.naturalHeight * (cropRatio.y2 - cropRatio.y1)));
+            const sx = Math.floor(img.naturalWidth * cropRatio.x1);
+            const sy = Math.floor(img.naturalHeight * cropRatio.y1);
+
+            const targetW = Math.min(2200, Math.max(1, Math.floor(cw * scale)));
+            const targetH = Math.min(1800, Math.max(1, Math.floor(ch * scale)));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, sx, sy, cw, ch, 0, 0, targetW, targetH);
+
+            const imgData = ctx.getImageData(0, 0, targetW, targetH);
+            const d = imgData.data;
+            const n = targetW * targetH;
+            const blue = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+                blue[i] = d[i * 4 + 2]; // Blue channel meredam garis guilloche biru e-KTP
+            }
+
+            // Integral image untuk fast box-blur background illumination
+            const stride = targetW + 1;
+            const integ = new Float64Array((targetW + 1) * (targetH + 1));
+            for (let y = 0; y < targetH; y++) {
+                let rowSum = 0;
+                const rowOffset = y * targetW;
+                const intRow = (y + 1) * stride;
+                const prevRow = y * stride;
+                for (let x = 0; x < targetW; x++) {
+                    rowSum += blue[rowOffset + x];
+                    integ[intRow + x + 1] = integ[prevRow + x + 1] + rowSum;
+                }
+            }
+
+            const r = Math.max(14, Math.floor(Math.min(targetW, targetH) * 0.028));
+            const lowFloor = 55.0;
+            const span = Math.max(1.0, cutoff - lowFloor);
+
+            for (let y = 0; y < targetH; y++) {
+                const y1 = Math.max(0, y - r);
+                const y2 = Math.min(targetH - 1, y + r);
+                for (let x = 0; x < targetW; x++) {
+                    const x1 = Math.max(0, x - r);
+                    const x2 = Math.min(targetW - 1, x + r);
+                    const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+                    const sum = integ[(y2 + 1) * stride + (x2 + 1)]
+                              - integ[y1 * stride + (x2 + 1)]
+                              - integ[(y2 + 1) * stride + x1]
+                              + integ[y1 * stride + x1];
+                    const bg = (sum / area) + 0.001;
+                    const norm = Math.min(255.0, Math.max(0.0, (blue[y * targetW + x] / bg) * 235.0));
+                    const v = norm > cutoff ? 255 : Math.min(255, Math.max(0, Math.round((norm - lowFloor) * (255.0 / span))));
+                    const p = (y * targetW + x) * 4;
+                    d[p] = v; d[p + 1] = v; d[p + 2] = v; d[p + 3] = 255;
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return canvas;
+        }
+
         async function runOcrKtp(file) {
             const promptArea = document.getElementById('ocr_prompt_area');
             const loadingArea = document.getElementById('ocr_loading_area');
@@ -975,12 +1051,16 @@
             successArea.classList.add('hidden');
             loadingArea.classList.remove('hidden');
 
-            statusLabel.textContent = 'Menyiapkan engine Tesseract OCR...';
-            detailLabel.textContent = 'Memuat model pengenalan teks bahasa Indonesia';
+            statusLabel.textContent = 'Preprocessing citra e-KTP (Reduksi watermark biru)...';
+            detailLabel.textContent = 'Memisahkan kanal warna & menajamkan kontras teks';
             progressBar.style.width = '10%';
             percentage.textContent = '10%';
 
             try {
+                const img = await loadImageFromFile(file);
+                const bodyCanvas = buildNormalizedKtpCanvas(img, { x1: 0.0, y1: 0.0, x2: 0.74, y2: 1.0 }, 2.0, 202);
+                const nikCanvas = buildNormalizedKtpCanvas(img, { x1: 0.14, y1: 0.10, x2: 0.74, y2: 0.25 }, 3.0, 182);
+
                 // Initialize Tesseract recognition
                 const worker = await Tesseract.createWorker(['ind', 'eng'], 1, {
                     logger: m => {
@@ -997,9 +1077,25 @@
                     }
                 });
 
-                const ret = await worker.recognize(file);
-                const rawText = ret.data.text;
+                await worker.setParameters({ tessedit_pageseg_mode: '6' });
+                const retBody = await worker.recognize(bodyCanvas);
+
+                // Pass 2 khusus pita NIK (digits only)
+                let nikStripDigits = '';
+                try {
+                    await worker.setParameters({
+                        tessedit_pageseg_mode: '7',
+                        tessedit_char_whitelist: '0123456789'
+                    });
+                    const retNik = await worker.recognize(nikCanvas);
+                    nikStripDigits = (retNik.data.text || '').replace(/[^0-9]/g, '');
+                } catch (nikErr) {
+                    console.warn('Pass 2 NIK warning:', nikErr);
+                }
+
                 await worker.terminate();
+
+                const rawText = (nikStripDigits.length >= 12 ? `NIK_STRIP : ${nikStripDigits}\n` : '') + (retBody.data.text || '');
 
                 // Parse extracted text
                 const parsed = parseKtpText(rawText);
@@ -1009,7 +1105,6 @@
 
             } catch (err) {
                 console.error('Tesseract OCR error:', err);
-                // Fallback attempt with default english if ind fails to load
                 try {
                     statusLabel.textContent = 'Mencoba mode pengenalan alternatif...';
                     const retFallback = await Tesseract.recognize(file, 'eng');
@@ -1041,10 +1136,13 @@
                 alamat_lengkap: null
             };
 
-            // 1. Ekstraksi NIK
-            // Pola NIK biasanya: NIK : 2171...
-            const nikMatch = text.match(/NIK\s*[:\.\-]?\s*([0-9\sIlOoBb]{10,20})/i);
-            if (nikMatch) {
+            // 1. Ekstraksi NIK (prioritaskan hasil strip NIK 16 digit dari Pass 2)
+            const stripNikMatch = text.match(/NIK_STRIP\s*[:\.\-]?\s*(\d{12,16})/i);
+            if (stripNikMatch) {
+                result.nik = stripNikMatch[1];
+            }
+            const nikMatch = text.match(/NIK\s*[:\.\-=\s]?\s*([0-9\sIlOoBb]{10,20})/i);
+            if (!result.nik && nikMatch) {
                 let cleanedNik = nikMatch[1]
                     .replace(/\s+/g, '')
                     .replace(/[Oo]/g, '0')
@@ -1056,28 +1154,27 @@
                 }
             }
             if (!result.nik) {
-                // Cari angka 12 - 16 digit yang kemungkinan NIK (terutama diawali 2171 untuk Batam)
                 const batamNikMatch = text.match(/\b(2171\d{8,12}|\d{16}|\d{12})\b/);
                 if (batamNikMatch) {
                     result.nik = batamNikMatch[1];
                 }
             }
 
-            // 2. Ekstraksi Nama
-            const namaMatch = text.match(/(?:Nama|Neme)\s*[:\.\-]?\s*([A-Za-z\s\.\,\'\-]+)/i);
+            // 2. Ekstraksi Nama (toleran terhadap noise label Nama/Nara/Nera)
+            const namaMatch = text.match(/(?:Nama|Nara|Nera|Neme)\s*[:\.\-=\s]*([A-Za-z][A-Za-z\s\.\,\'\-]{2,})/i);
             if (namaMatch) {
                 let rawName = namaMatch[1].split('\n')[0].trim();
-                rawName = rawName.replace(/(Tempat|Tgl|Lahir|Jenis|Kelamin|Gol|Darah).*/i, '').trim();
+                rawName = rawName.replace(/(Tempat|Tgl|Tempal|Lahir|Jenis|Kelamin|Gol|Darah).*/i, '').trim();
+                rawName = rawName.replace(/^[\W_]+|[\W_]+$/g, '').trim();
                 if (rawName.length >= 3) {
                     result.nama = toTitleCase(rawName);
                 }
             }
 
             // 3. Ekstraksi Tempat & Tanggal Lahir
-            const ttlMatch = text.match(/(?:Tempat\/Tgl\s*Lahir|Tempat\/Tanggal\s*Lahir|Tempat\s*Lahir)\s*[:\.\-]?\s*(.+)/i);
+            const ttlMatch = text.match(/(?:Tempat\/?Tgl\s*Lahir|Tempat\/?Tanggal\s*Lahir|Tempal\s*Tgi?\s*lahir|Tempat\s*Lahir)\s*[:\.\-=\s]*(.+)/i);
             if (ttlMatch) {
                 const ttlLine = ttlMatch[1].split('\n')[0].trim();
-                // Format: BATAM, 18-10-2004 atau BATAM 18/10/2004
                 const dateMatch = ttlLine.match(/(\d{1,2})[-/\. ](\d{1,2}|[A-Za-z]+)[-/\. ](\d{4})/);
                 if (dateMatch) {
                     const day = dateMatch[1].padStart(2, '0');
@@ -1100,48 +1197,48 @@
 
                     result.tanggal_lahir = `${year}-${month}-${day}`;
 
-                    let rawPlace = ttlLine.substring(0, ttlLine.indexOf(dateMatch[0])).replace(/[:\,\.\-]/g, '').trim();
+                    let rawPlace = ttlLine.substring(0, ttlLine.indexOf(dateMatch[0])).replace(/[:\,\.\-=]/g, '').trim();
                     if (rawPlace) {
                         result.tempat_lahir = toTitleCase(rawPlace);
                     }
                 } else {
-                    result.tempat_lahir = toTitleCase(ttlLine.replace(/[:\,\.\-]/g, '').trim());
+                    result.tempat_lahir = toTitleCase(ttlLine.replace(/[:\,\.\-=]/g, '').trim());
                 }
             }
 
-            // Fallback tempat lahir jika menyebut Batam
             if (!result.tempat_lahir && /BATAM/i.test(text)) {
                 result.tempat_lahir = 'Batam';
             }
 
             // 4. Ekstraksi Jenis Kelamin
-            const jkMatch = text.match(/Jenis\s*Kelamin\s*[:\.\-]?\s*(.+)/i);
+            const jkMatch = text.match(/(?:Jenis|Jeris)\s*ke?lamin\s*[:\.\-=\s]*(.+)/i);
             if (jkMatch) {
                 const jkLine = jkMatch[1].toUpperCase();
-                if (jkLine.includes('LAKI') || jkLine.includes('PRIA')) {
+                if (jkLine.includes('LAKI') || jkLine.includes('LAKH') || jkLine.includes('PRIA')) {
                     result.jenis_kelamin = 'Laki-laki';
                 } else if (jkLine.includes('PEREMPUAN') || jkLine.includes('WANITA')) {
                     result.jenis_kelamin = 'Perempuan';
                 }
             } else {
-                if (/\bLAKI[\s\-]*LAKI\b/i.test(text)) result.jenis_kelamin = 'Laki-laki';
+                if (/\bLAKI[\s\-]*LAKI\b|\bLAKHAKI\b/i.test(text)) result.jenis_kelamin = 'Laki-laki';
                 else if (/\bPEREMPUAN\b/i.test(text)) result.jenis_kelamin = 'Perempuan';
             }
 
-            // 5. Ekstraksi Kecamatan
-            const kecMatch = text.match(/Kecamatan\s*[:\.\-]?\s*(.+)/i);
+            // 5. Ekstraksi Kecamatan (toleran spasi hilang seperti BATAMKOTA)
+            const kecMatch = text.match(/Kecamatan\s*[:\.\-=\s]*(.+)/i);
             if (kecMatch) {
-                const kecLine = kecMatch[1].split('\n')[0].trim().toUpperCase();
+                const kecLine = kecMatch[1].split('\n')[0].trim().toUpperCase().replace(/\s+/g, '');
                 for (const kec of batamKecamatans) {
-                    if (kecLine.includes(kec.toUpperCase())) {
+                    if (kecLine.includes(kec.toUpperCase().replace(/\s+/g, ''))) {
                         result.kecamatan = kec;
                         break;
                     }
                 }
             }
             if (!result.kecamatan) {
+                const flatText = text.toUpperCase().replace(/\s+/g, '');
                 for (const kec of batamKecamatans) {
-                    if (new RegExp('\\b' + kec.replace(' ', '\\s+') + '\\b', 'i').test(text)) {
+                    if (flatText.includes(kec.toUpperCase().replace(/\s+/g, ''))) {
                         result.kecamatan = kec;
                         break;
                     }
@@ -1149,9 +1246,9 @@
             }
 
             // 6. Ekstraksi Kelurahan / Desa
-            const kelMatch = text.match(/(?:Kel\/Desa|Kelurahan|Desa)\s*[:\.\-]?\s*(.+)/i);
+            const kelMatch = text.match(/(?:Kel\/?Desa|Kelurahan|Desa)\s*[:\.\-=\s]*(.+)/i);
             if (kelMatch) {
-                let rawKel = kelMatch[1].split('\n')[0].trim().replace(/[:\.\-]/g, '').trim();
+                let rawKel = kelMatch[1].split('\n')[0].trim().replace(/[:\.\-=_—\d]+/g, ' ').trim();
                 rawKel = rawKel.replace(/(Kecamatan|Agama|Status).*/i, '').trim();
                 if (rawKel.length >= 3) {
                     result.kelurahan = toTitleCase(rawKel);
@@ -1159,16 +1256,16 @@
             }
 
             // 7. Ekstraksi Alamat & RT/RW
-            const almtMatch = text.match(/Alamat\s*[:\.\-]?\s*(.+)/i);
-            const rtrwMatch = text.match(/RT\/?RW\s*[:\.\-]?\s*([0-9\/\s\-]+)/i);
+            const almtMatch = text.match(/Alamat\s*[:\.\-=\s]*(.+)/i);
+            const rtrwMatch = text.match(/RT\/?RW\s*[:\.\-=\s]*([0-9\/\s\-]+)/i);
 
             let rawAlamat = almtMatch ? almtMatch[1].split('\n')[0].trim() : '';
-            rawAlamat = rawAlamat.replace(/(RT|RW|Kel|Desa|Kecamatan|Agama).*/i, '').trim();
-            let rtrw = rtrwMatch ? rtrwMatch[1].trim() : '';
+            rawAlamat = rawAlamat.replace(/(RT|RW|Kel|Desa|Kecamatan|Agama).*/i, '').replace(/[_=—]+/g, ' ').trim();
+            let rtrw = rtrwMatch ? rtrwMatch[1].replace(/[^0-9\/]/g, '').trim() : '';
 
             let parts = [];
             if (rawAlamat && rawAlamat.length > 2) parts.push(toTitleCase(rawAlamat));
-            if (rtrw) parts.push(`RT/RW ${rtrw}`);
+            if (rtrw && rtrw.length >= 3) parts.push(`RT/RW ${rtrw}`);
             if (result.kelurahan && !rawAlamat.toLowerCase().includes(result.kelurahan.toLowerCase())) {
                 parts.push(`Kel. ${result.kelurahan}`);
             }

@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 
 def find_binary(candidates):
@@ -148,12 +148,83 @@ def assess_image_quality(pil_image):
     }
 
 
-def run_tesseract_on_image(pil_image, tmp_dir, idx):
-    """Jalankan binary Tesseract OCR pada gambar yang sudah di-preprocess."""
+def preprocess_ktp_body(pil_image):
+    """
+    Preprocessing khusus e-KTP asli Indonesia:
+    1. Crop area teks kiri (73% lebar) untuk menghindari gangguan pasfoto & tanda tangan.
+    2. Ambil kanal Biru (Blue) agar pola guilloche & watermark biru/cyan memudar.
+    3. Upscale 2x bicubic + normalisasi pencahayaan lokal + soft contrast stretch.
+    """
+    w, h = pil_image.size
+    crop_w = max(1, int(w * 0.74))
+    crop = pil_image.convert('RGB').crop((0, 0, crop_w, h))
+    b_chan = np.asarray(crop, dtype=np.float32)[:, :, 2]
+    b_im = Image.fromarray(np.clip(b_chan, 0, 255).astype(np.uint8))
+    up = b_im.resize((crop_w * 2, h * 2), Image.Resampling.BICUBIC)
+
+    u_arr = np.asarray(up, dtype=np.float32)
+    bg = np.asarray(up.filter(ImageFilter.BoxBlur(25)), dtype=np.float32) + 1e-5
+    norm = np.clip((u_arr / bg) * 235.0, 0, 255)
+    soft = np.where(norm > 202, 255.0, np.clip((norm - 55.0) * (255.0 / 147.0), 0, 255)).astype(np.uint8)
+    return Image.fromarray(soft)
+
+
+def preprocess_ktp_nik_strip(pil_image):
+    """Crop khusus pita NIK e-KTP (y=10%..25%, x=14%..74%), upscale 3x & normalisasi background."""
+    w, h = pil_image.size
+    nik_crop = pil_image.convert('RGB').crop((int(w * 0.14), int(h * 0.10), int(w * 0.74), int(h * 0.25)))
+    b_chan = np.asarray(nik_crop, dtype=np.float32)[:, :, 2]
+    nim = Image.fromarray(np.clip(b_chan, 0, 255).astype(np.uint8)).resize(
+        (max(1, nik_crop.width * 3), max(1, nik_crop.height * 3)), Image.Resampling.BICUBIC
+    )
+    n_arr = np.asarray(nim, dtype=np.float32)
+    n_bg = np.asarray(nim.filter(ImageFilter.BoxBlur(30)), dtype=np.float32) + 1e-5
+    n_norm = np.clip((n_arr / n_bg) * 235.0, 0, 255)
+    n_soft = np.where(n_norm > 182, 255.0, np.clip((n_norm - 50.0) * (255.0 / 132.0), 0, 255)).astype(np.uint8)
+    return Image.fromarray(n_soft)
+
+
+def run_tesseract_on_image(pil_image, tmp_dir, idx, ocr_type='none'):
+    """Jalankan binary Tesseract OCR dengan preprocessing adaptif sesuai jenis dokumen."""
     if not TESSERACT_BIN:
         return ''
 
-    # Auto-contrast & grayscale ringan untuk meningkatkan akurasi OCR
+    if ocr_type == 'ktp':
+        body_im = preprocess_ktp_body(pil_image)
+        body_path = os.path.join(tmp_dir, f'ocr_ktp_body_{idx}.png')
+        body_im.save(body_path)
+
+        body_text = ''
+        for lang in ('ind+eng', 'eng'):
+            try:
+                proc = subprocess.run(
+                    [TESSERACT_BIN, body_path, 'stdout', '-l', lang, '--psm', '6'],
+                    capture_output=True, text=True, timeout=20,
+                )
+                if proc.returncode == 0 and proc.stdout:
+                    body_text = proc.stdout
+                    break
+            except Exception:
+                continue
+
+        # Pass 2 fokus pita NIK (angka saja)
+        nik_im = preprocess_ktp_nik_strip(pil_image)
+        nik_path = os.path.join(tmp_dir, f'ocr_ktp_nik_{idx}.png')
+        nik_im.save(nik_path)
+        try:
+            proc_nik = subprocess.run(
+                [TESSERACT_BIN, nik_path, 'stdout', '-l', 'eng', '--psm', '7', '-c', 'tessedit_char_whitelist=0123456789'],
+                capture_output=True, text=True, timeout=15,
+            )
+            nik_digits = re.sub(r'[^0-9]', '', proc_nik.stdout or '')
+            if len(nik_digits) >= 12:
+                body_text = f"NIK_STRIP : {nik_digits}\n" + body_text
+        except Exception:
+            pass
+
+        return body_text
+
+    # Auto-contrast & grayscale untuk dokumen non-KTP
     pre = ImageOps.autocontrast(pil_image.convert('L'), cutoff=1)
     img_path = os.path.join(tmp_dir, f'ocr_in_{idx}.png')
     pre.save(img_path)
@@ -333,7 +404,7 @@ def analyze_manifest(manifest):
             raw_text = ''
             extracted = {}
             if ocr_type != 'none':
-                texts = [run_tesseract_on_image(im, tmp_dir, idx) for idx, im in enumerate(pages)]
+                texts = [run_tesseract_on_image(im, tmp_dir, idx, ocr_type=ocr_type) for idx, im in enumerate(pages)]
                 raw_text = '\n'.join([t.strip() for t in texts if t and t.strip()])
                 extracted = extract_entities(raw_text, ocr_type, applicant)
 
