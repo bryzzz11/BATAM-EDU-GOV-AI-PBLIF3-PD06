@@ -309,30 +309,23 @@
                                                 </div>
                                             </div>
                                             <div class="flex items-center gap-2 self-end sm:self-auto z-30">
-                                                <button type="button" onclick="resetOcrScan(event)" class="px-3 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-gray-200 text-xs font-bold transition-colors">
-                                                    Ganti Foto KTP
-                                                </button>
                                                 <button type="button" onclick="toggleOcrDebug(event)" class="px-3 py-1.5 rounded-xl bg-emerald-900/40 hover:bg-emerald-900/70 border border-emerald-700/50 text-emerald-300 text-xs font-bold transition-colors">
                                                     Lihat Raw OCR
                                                 </button>
                                             </div>
                                         </div>
 
-                                        <!-- Preview & Chips -->
-                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                                            <div class="sm:col-span-1 rounded-xl overflow-hidden border border-neutral-700 bg-black flex items-center justify-center p-2">
-                                                <img id="ocr_preview_img" src="" alt="Pratinjau KTP" class="max-h-40 w-auto rounded-lg object-contain">
+                                        <!-- Ringkasan Ekstraksi OCR (tanpa preview gambar otomatis) -->
+                                        <img id="ocr_preview_img" src="" alt="Pratinjau KTP" class="hidden">
+                                        <div class="space-y-2 text-xs pt-1">
+                                            <p class="font-bold text-gray-300 uppercase tracking-wider text-[10px]">Ringkasan Data Terisi:</p>
+                                            <div id="ocr_extracted_chips" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <!-- Chips dynamically generated -->
                                             </div>
-                                            <div class="sm:col-span-2 space-y-2 text-xs">
-                                                <p class="font-bold text-gray-300 uppercase tracking-wider text-[10px]">Ringkasan Data Terisi:</p>
-                                                <div id="ocr_extracted_chips" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                    <!-- Chips dynamically generated -->
-                                                </div>
-                                                <p class="text-[11px] text-emerald-400/90 pt-1 flex items-center gap-1.5">
-                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                                    <span>Foto e-KTP ini otomatis tersimpan sebagai dokumen persyaratan KTP Anda.</span>
-                                                </p>
-                                            </div>
+                                            <p class="text-[11px] text-emerald-400/90 pt-1 flex items-center gap-1.5">
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                                <span>Foto e-KTP ini otomatis tersimpan. Gunakan tombol <strong>Lihat Dokumen</strong> di bawah untuk membuka preview.</span>
+                                            </p>
                                         </div>
 
                                         <!-- Raw Text Accordion -->
@@ -340,6 +333,45 @@
                                             <p class="text-xs font-bold text-emerald-400">Teks Mentah Hasil Tesseract OCR:</p>
                                             <pre id="ocr_raw_text" class="whitespace-pre-wrap max-h-40 overflow-y-auto text-gray-400 text-[10px]"></pre>
                                         </div>
+                                    </div>
+                                </div>
+
+                                <!-- Info File & Tombol Aksi KTP (Lihat, Ganti, Hapus) -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                                    <div id="ktp_status_bar" class="hidden text-xs font-semibold text-emerald-300 bg-emerald-950/60 px-3 py-2 rounded-xl border border-emerald-700/50 truncate"></div>
+                                    <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
+                                        <button type="button"
+                                                id="btn_view_file_ktp"
+                                                disabled
+                                                onclick="openDocumentPreview(event, 'file_ktp', 'Scan e-KTP Kota Batam')"
+                                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-emerald-500/50 bg-emerald-950/80 text-emerald-300 hover:bg-emerald-900 transition-all opacity-50 cursor-not-allowed disabled:pointer-events-none">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                            </svg>
+                                            <span>Lihat Dokumen</span>
+                                        </button>
+
+                                        <button type="button"
+                                                id="btn_replace_file_ktp"
+                                                onclick="triggerKtpReplace(event)"
+                                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-neutral-700 bg-neutral-800 text-gray-200 hover:bg-neutral-700 transition-all cursor-pointer">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                            </svg>
+                                            <span>Ganti Dokumen</span>
+                                        </button>
+
+                                        <button type="button"
+                                                id="btn_delete_file_ktp"
+                                                disabled
+                                                onclick="removeKtpFile(event)"
+                                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-red-800/60 bg-red-950/60 text-red-300 hover:bg-red-900/70 transition-all opacity-50 cursor-not-allowed disabled:pointer-events-none">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                            <span>Hapus</span>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -513,41 +545,12 @@
 
                             <div class="space-y-5">
                                 @foreach($documentSchema['biodata'] as $doc)
-                                    <div class="border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 {{ $hoverBgClass }} transition-all text-center relative group">
-                                        <div class="max-w-md mx-auto space-y-3">
-                                            <div class="w-12 h-12 rounded-2xl bg-white text-[#166534] shadow-sm flex items-center justify-center mx-auto border border-gray-200 group-hover:scale-105 transition-transform">
-                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                                </svg>
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <div class="flex flex-wrap items-center justify-center gap-2">
-                                                    <h4 class="text-sm font-bold text-gray-900">
-                                                        {{ $doc['label'] }}
-                                                        @if($doc['required'])<span class="text-red-500">*</span>@endif
-                                                    </h4>
-                                                    @if($doc['required'])
-                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">Wajib</span>
-                                                    @else
-                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-700 border border-gray-300">Opsional</span>
-                                                    @endif
-                                                </div>
-                                                <p class="text-xs text-gray-500">{{ $doc['desc'] }}</p>
-                                                <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5 text-[11px] font-semibold text-gray-600">
-                                                    <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200">Format: {{ $doc['format_label'] }}</span>
-                                                    <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200">Maks. {{ $doc['max_mb'] }}MB</span>
-                                                </div>
-                                            </div>
-                                            <input type="file"
-                                                   name="{{ $doc['name'] }}"
-                                                   id="{{ $doc['name'] }}"
-                                                   accept="{{ $doc['accept'] }}"
-                                                   @if($doc['required']) required @endif
-                                                   onchange="handleDocumentFileChange(this, 'preview_{{ $doc['name'] }}', '{{ $doc['mimes'] }}', {{ $doc['max_mb'] }}, '{{ $doc['academic_type'] ?? '' }}')"
-                                                   class="block w-full text-xs text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold {{ $fileBtnClass }} file:cursor-pointer cursor-pointer">
-                                            <div id="preview_{{ $doc['name'] }}" class="hidden text-xs font-semibold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200 text-center"></div>
-                                        </div>
-                                    </div>
+                                    <x-document-upload-card
+                                        :doc="$doc"
+                                        :file-btn-class="$fileBtnClass"
+                                        :hover-bg-class="$hoverBgClass"
+                                        icon-color-class="text-[#166534]"
+                                    />
                                 @endforeach
                             </div>
                         </div>
@@ -592,41 +595,12 @@
                             <!-- BAGIAN 2: UPLOAD DOKUMEN BERKAS -->
                             <div class="space-y-5">
                                 @foreach($documentSchema['berkas'] as $doc)
-                                    <div class="border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 {{ $hoverBgClass }} transition-all text-center relative group">
-                                        <div class="max-w-md mx-auto space-y-3">
-                                            <div class="w-12 h-12 rounded-2xl bg-white text-emerald-700 shadow-sm flex items-center justify-center mx-auto border border-gray-200 group-hover:scale-105 transition-transform">
-                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                                </svg>
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <div class="flex flex-wrap items-center justify-center gap-2">
-                                                    <h4 class="text-sm font-bold text-gray-900">
-                                                        {{ $doc['label'] }}
-                                                        @if($doc['required'])<span class="text-red-500">*</span>@endif
-                                                    </h4>
-                                                    @if($doc['required'])
-                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">Wajib</span>
-                                                    @else
-                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-700 border border-gray-300">Opsional</span>
-                                                    @endif
-                                                </div>
-                                                <p class="text-xs text-gray-500">{{ $doc['desc'] }}</p>
-                                                <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5 text-[11px] font-semibold text-gray-600">
-                                                    <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200">Format: {{ $doc['format_label'] }}</span>
-                                                    <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200">Maks. {{ $doc['max_mb'] }}MB</span>
-                                                </div>
-                                            </div>
-                                            <input type="file"
-                                                   name="{{ $doc['name'] }}"
-                                                   id="{{ $doc['name'] }}"
-                                                   accept="{{ $doc['accept'] }}"
-                                                   @if($doc['required']) required @endif
-                                                   onchange="handleDocumentFileChange(this, 'preview_{{ $doc['name'] }}', '{{ $doc['mimes'] }}', {{ $doc['max_mb'] }}, '{{ $doc['academic_type'] ?? '' }}')"
-                                                   class="block w-full text-xs text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold {{ $fileBtnClass }} file:cursor-pointer cursor-pointer">
-                                            <div id="preview_{{ $doc['name'] }}" class="hidden text-xs font-semibold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200 text-center"></div>
-                                        </div>
-                                    </div>
+                                    <x-document-upload-card
+                                        :doc="$doc"
+                                        :file-btn-class="$fileBtnClass"
+                                        :hover-bg-class="$hoverBgClass"
+                                        icon-color-class="text-emerald-700"
+                                    />
                                 @endforeach
                             </div>
                         </div>
@@ -707,6 +681,16 @@
             </div>
         </div>
     </div>
+
+    <x-document-preview-modal />
+
+    <!-- PDF.js CDN (untuk navigasi halaman & zoom PDF) -->
+    <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+    <script>
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        }
+    </script>
 
     <!-- Scripts -->
     <script>
@@ -859,18 +843,417 @@
             if (input && input.files && input.files[0]) {
                 const file = input.files[0];
                 const fileSize = (file.size / (1024 * 1024)).toFixed(2);
-                preview.innerHTML = `✓ Terpilih: <span class="font-bold">${file.name}</span> (${fileSize} MB) - Terlampir`;
-                preview.classList.remove('hidden');
-            } else if (preview) {
-                preview.classList.add('hidden');
+                if (preview) {
+                    preview.innerHTML = `✓ Terpilih: <span class="font-bold">${file.name}</span> (${fileSize} MB) - Terlampir`;
+                    preview.classList.remove('hidden');
+                }
+                if (inputId === 'file_ktp') {
+                    updateKtpStatusDisplay(file);
+                }
+                setDocumentActionState(inputId, true);
+            } else {
+                if (preview) {
+                    preview.classList.add('hidden');
+                }
+                if (inputId === 'file_ktp') {
+                    updateKtpStatusDisplay(null);
+                }
+                setDocumentActionState(inputId, false);
             }
         }
+
+        function setDocumentActionState(inputId, hasFile) {
+            const viewBtn = document.getElementById(`btn_view_${inputId}`);
+            const deleteBtn = document.getElementById(`btn_delete_${inputId}`);
+
+            [viewBtn, deleteBtn].forEach(btn => {
+                if (!btn) return;
+                btn.disabled = !hasFile;
+                if (hasFile) {
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed', 'disabled:pointer-events-none');
+                    btn.classList.add('cursor-pointer');
+                } else {
+                    btn.classList.add('opacity-50', 'cursor-not-allowed', 'disabled:pointer-events-none');
+                    btn.classList.remove('cursor-pointer');
+                }
+            });
+        }
+
+        function updateKtpStatusDisplay(file) {
+            const statusBar = document.getElementById('ktp_status_bar');
+            if (!statusBar) return;
+
+            if (file) {
+                const fileSize = (file.size / (1024 * 1024)).toFixed(2);
+                statusBar.innerHTML = `✓ File KTP siap: <span class="font-bold text-white">${escapeHtml(file.name)}</span> (${fileSize} MB)`;
+                statusBar.classList.remove('hidden');
+            } else {
+                statusBar.textContent = '';
+                statusBar.classList.add('hidden');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function triggerDocumentReplace(event, inputId) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const input = document.getElementById(inputId);
+            if (input) input.click();
+        }
+
+        function removeDocumentFile(event, inputId, previewId) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+
+            if (input) {
+                input.value = '';
+                const card = input.closest('.border-dashed');
+                if (card) {
+                    card.classList.remove('border-red-500', 'bg-red-50/40');
+                }
+            }
+            if (preview) {
+                preview.innerHTML = '';
+                preview.classList.add('hidden');
+            }
+
+            setDocumentActionState(inputId, false);
+        }
+
+        function triggerKtpReplace(event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const ocrInput = document.getElementById('ocr_ktp_input');
+            if (ocrInput) ocrInput.click();
+        }
+
+        function removeKtpFile(event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const ocrInput = document.getElementById('ocr_ktp_input');
+            const ktpInput = document.getElementById('file_ktp');
+            const ocrDataInput = document.getElementById('input_ocr_data');
+            const ocrPreviewImg = document.getElementById('ocr_preview_img');
+
+            if (ocrInput) ocrInput.value = '';
+            if (ktpInput) ktpInput.value = '';
+            if (ocrDataInput) ocrDataInput.value = '';
+            if (ocrPreviewImg) ocrPreviewImg.src = '';
+            if (typeof selectedKtpFile !== 'undefined') selectedKtpFile = null;
+
+            resetOcrScan(event);
+            updateKtpStatusDisplay(null);
+            setDocumentActionState('file_ktp', false);
+        }
+
+        // ==============================================================
+        // MODAL PREVIEW DOKUMEN (JPG/JPEG, PNG, PDF + ZOOM & NAVIGASI)
+        // ==============================================================
+        const docPreviewState = {
+            objectUrl: null,
+            mode: null, // 'image' | 'pdf' | 'iframe' | 'unsupported'
+            zoom: 1.0,
+            imgNaturalWidth: 0,
+            pdfDoc: null,
+            pdfPage: 1,
+            pdfTotalPages: 1,
+            pdfRendering: false,
+            pdfPendingPage: null,
+        };
+
+        async function openDocumentPreview(event, inputId, docTitle) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+
+            const input = document.getElementById(inputId);
+            let file = (input && input.files && input.files[0]) ? input.files[0] : null;
+            if (!file && inputId === 'file_ktp' && typeof selectedKtpFile !== 'undefined' && selectedKtpFile) {
+                file = selectedKtpFile;
+            }
+
+            if (!file) {
+                alert('Silakan pilih atau unggah dokumen terlebih dahulu sebelum melihat preview.');
+                return;
+            }
+
+            const modal = document.getElementById('modal-document-preview');
+            const titleEl = document.getElementById('doc_preview_title');
+            const metaEl = document.getElementById('doc_preview_meta');
+            const extBadgeEl = document.getElementById('doc_preview_ext_badge');
+
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+
+            if (titleEl) titleEl.textContent = docTitle || 'Preview Dokumen';
+            if (metaEl) metaEl.textContent = `${file.name} • ${sizeMb} MB`;
+            if (extBadgeEl) extBadgeEl.textContent = ext ? `.${ext}` : 'FILE';
+
+            resetPreviewModalViewport();
+
+            if (docPreviewState.objectUrl) {
+                URL.revokeObjectURL(docPreviewState.objectUrl);
+                docPreviewState.objectUrl = null;
+            }
+            docPreviewState.objectUrl = URL.createObjectURL(file);
+            docPreviewState.zoom = 1.0;
+            updatePreviewZoomLabel();
+
+            modal.classList.remove('hidden');
+
+            const isImage = ['jpg', 'jpeg', 'png'].includes(ext) || (file.type && ['image/jpeg', 'image/png', 'image/jpg'].includes(file.type));
+            const isPdf = ext === 'pdf' || file.type === 'application/pdf';
+
+            if (isImage) {
+                showImagePreview(docPreviewState.objectUrl);
+            } else if (isPdf) {
+                await showPdfPreview(file, docPreviewState.objectUrl);
+            } else {
+                showUnsupportedPreview(file.name, ext);
+            }
+        }
+
+        function resetPreviewModalViewport() {
+            const idsToHide = [
+                'doc_preview_toolbar',
+                'doc_preview_pdf_nav',
+                'doc_preview_loading',
+                'doc_preview_image_wrap',
+                'doc_preview_pdf_wrap',
+                'doc_preview_iframe_wrap',
+                'doc_preview_unsupported',
+            ];
+            idsToHide.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            const img = document.getElementById('doc_preview_image');
+            if (img) {
+                img.src = '';
+                img.style.width = '';
+                img.style.maxWidth = '';
+                img.style.maxHeight = '';
+            }
+            const iframe = document.getElementById('doc_preview_pdf_iframe');
+            if (iframe) iframe.src = '';
+
+            docPreviewState.pdfDoc = null;
+            docPreviewState.pdfPage = 1;
+            docPreviewState.pdfTotalPages = 1;
+            docPreviewState.pdfRendering = false;
+            docPreviewState.pdfPendingPage = null;
+            docPreviewState.imgNaturalWidth = 0;
+        }
+
+        function showImagePreview(objectUrl) {
+            docPreviewState.mode = 'image';
+            const toolbar = document.getElementById('doc_preview_toolbar');
+            const zoomControls = document.getElementById('doc_preview_zoom_controls');
+            const imgWrap = document.getElementById('doc_preview_image_wrap');
+            const img = document.getElementById('doc_preview_image');
+
+            if (toolbar) toolbar.classList.remove('hidden');
+            if (zoomControls) zoomControls.classList.remove('hidden');
+            if (imgWrap) imgWrap.classList.remove('hidden');
+
+            if (img) {
+                img.onload = function () {
+                    docPreviewState.imgNaturalWidth = img.clientWidth || img.naturalWidth || 600;
+                    applyImageZoom();
+                };
+                img.src = objectUrl;
+            }
+        }
+
+        function applyImageZoom() {
+            const img = document.getElementById('doc_preview_image');
+            if (!img) return;
+            if (Math.abs(docPreviewState.zoom - 1.0) < 0.01) {
+                img.style.width = 'auto';
+                img.style.maxWidth = '100%';
+                img.style.maxHeight = '68vh';
+            } else {
+                const base = docPreviewState.imgNaturalWidth || 600;
+                img.style.maxWidth = 'none';
+                img.style.maxHeight = 'none';
+                img.style.width = `${Math.round(base * docPreviewState.zoom)}px`;
+            }
+        }
+
+        async function showPdfPreview(file, objectUrl) {
+            const loading = document.getElementById('doc_preview_loading');
+            if (loading) loading.classList.remove('hidden');
+
+            if (typeof pdfjsLib !== 'undefined') {
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+                    docPreviewState.mode = 'pdf';
+                    docPreviewState.pdfDoc = pdfDoc;
+                    docPreviewState.pdfPage = 1;
+                    docPreviewState.pdfTotalPages = pdfDoc.numPages;
+
+                    const toolbar = document.getElementById('doc_preview_toolbar');
+                    const pdfNav = document.getElementById('doc_preview_pdf_nav');
+                    const zoomControls = document.getElementById('doc_preview_zoom_controls');
+                    const pdfWrap = document.getElementById('doc_preview_pdf_wrap');
+                    const countEl = document.getElementById('pdf_page_count');
+
+                    if (loading) loading.classList.add('hidden');
+                    if (toolbar) toolbar.classList.remove('hidden');
+                    if (pdfNav) pdfNav.classList.remove('hidden');
+                    if (zoomControls) zoomControls.classList.remove('hidden');
+                    if (pdfWrap) pdfWrap.classList.remove('hidden');
+                    if (countEl) countEl.textContent = pdfDoc.numPages;
+
+                    await renderPdfPage(1);
+                    return;
+                } catch (err) {
+                    console.warn('PDF.js render fallback ke iframe:', err);
+                }
+            }
+
+            // Fallback ke native browser PDF iframe viewer
+            if (loading) loading.classList.add('hidden');
+            docPreviewState.mode = 'iframe';
+            const iframeWrap = document.getElementById('doc_preview_iframe_wrap');
+            const iframe = document.getElementById('doc_preview_pdf_iframe');
+            if (iframeWrap) iframeWrap.classList.remove('hidden');
+            if (iframe) iframe.src = objectUrl;
+        }
+
+        async function renderPdfPage(pageNum) {
+            if (!docPreviewState.pdfDoc) return;
+
+            if (docPreviewState.pdfRendering) {
+                docPreviewState.pdfPendingPage = pageNum;
+                return;
+            }
+
+            docPreviewState.pdfRendering = true;
+            try {
+                const page = await docPreviewState.pdfDoc.getPage(pageNum);
+                const canvas = document.getElementById('doc_preview_pdf_canvas');
+                const ctx = canvas.getContext('2d');
+                const scale = 1.25 * docPreviewState.zoom;
+                const viewport = page.getViewport({ scale });
+
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                await page.render({ canvasContext: ctx, viewport }).promise;
+
+                docPreviewState.pdfPage = pageNum;
+                const numEl = document.getElementById('pdf_page_num');
+                const prevBtn = document.getElementById('pdf_prev_btn');
+                const nextBtn = document.getElementById('pdf_next_btn');
+
+                if (numEl) numEl.textContent = pageNum;
+                if (prevBtn) prevBtn.disabled = pageNum <= 1;
+                if (nextBtn) nextBtn.disabled = pageNum >= docPreviewState.pdfTotalPages;
+            } finally {
+                docPreviewState.pdfRendering = false;
+                if (docPreviewState.pdfPendingPage !== null) {
+                    const next = docPreviewState.pdfPendingPage;
+                    docPreviewState.pdfPendingPage = null;
+                    await renderPdfPage(next);
+                }
+            }
+        }
+
+        function changePdfPage(delta) {
+            if (docPreviewState.mode !== 'pdf' || !docPreviewState.pdfDoc) return;
+            const target = docPreviewState.pdfPage + delta;
+            if (target < 1 || target > docPreviewState.pdfTotalPages) return;
+            renderPdfPage(target);
+        }
+
+        function adjustPreviewZoom(delta) {
+            const next = Math.min(2.6, Math.max(0.4, +(docPreviewState.zoom + delta).toFixed(2)));
+            docPreviewState.zoom = next;
+            updatePreviewZoomLabel();
+
+            if (docPreviewState.mode === 'image') {
+                applyImageZoom();
+            } else if (docPreviewState.mode === 'pdf') {
+                renderPdfPage(docPreviewState.pdfPage);
+            }
+        }
+
+        function resetPreviewZoom() {
+            docPreviewState.zoom = 1.0;
+            updatePreviewZoomLabel();
+
+            if (docPreviewState.mode === 'image') {
+                applyImageZoom();
+            } else if (docPreviewState.mode === 'pdf') {
+                renderPdfPage(docPreviewState.pdfPage);
+            }
+        }
+
+        function updatePreviewZoomLabel() {
+            const label = document.getElementById('doc_preview_zoom_label');
+            if (label) {
+                label.textContent = `${Math.round(docPreviewState.zoom * 100)}%`;
+            }
+        }
+
+        function showUnsupportedPreview(fileName, ext) {
+            docPreviewState.mode = 'unsupported';
+            const box = document.getElementById('doc_preview_unsupported');
+            const msg = document.getElementById('doc_preview_unsupported_msg');
+            if (msg) {
+                msg.textContent = `Berkas "${fileName}" (${ext ? '.' + ext.toUpperCase() : 'format tidak dikenal'}) tidak dapat dipreview. Format yang didukung untuk preview adalah JPG, JPEG, PNG, dan PDF.`;
+            }
+            if (box) box.classList.remove('hidden');
+        }
+
+        function closeDocumentPreview() {
+            const modal = document.getElementById('modal-document-preview');
+            if (modal) modal.classList.add('hidden');
+            resetPreviewModalViewport();
+            if (docPreviewState.objectUrl) {
+                URL.revokeObjectURL(docPreviewState.objectUrl);
+                docPreviewState.objectUrl = null;
+            }
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('modal-document-preview');
+                if (modal && !modal.classList.contains('hidden')) {
+                    closeDocumentPreview();
+                }
+            }
+        });
 
         function handleDocumentFileChange(input, previewId, allowedMimesCsv, maxMb, academicType) {
             const preview = document.getElementById(previewId);
 
             if (!input || !input.files || !input.files[0]) {
                 if (preview) preview.classList.add('hidden');
+                if (input && input.id) setDocumentActionState(input.id, false);
                 return;
             }
 
@@ -881,6 +1264,7 @@
 
             if (!allowedExts.includes(ext)) {
                 input.value = '';
+                setDocumentActionState(input.id, false);
                 if (preview) {
                     preview.className = 'text-xs font-semibold text-red-700 bg-red-50 p-2 rounded-lg border border-red-200 text-center';
                     preview.textContent = `Format berkas tidak valid (.${ext || '?'}). Harap unggah format: ${allowedExts.map(e => e.toUpperCase()).join('/')}.`;
@@ -892,6 +1276,7 @@
 
             if (file.size > maxBytes) {
                 input.value = '';
+                setDocumentActionState(input.id, false);
                 if (preview) {
                     preview.className = 'text-xs font-semibold text-red-700 bg-red-50 p-2 rounded-lg border border-red-200 text-center';
                     preview.textContent = `Ukuran berkas melebihi batas maksimal ${maxMb}MB.`;
